@@ -309,3 +309,33 @@ a.button { display: inline-flex; align-items: center; text-decoration: none; }
 }
 /* Campos dos formulários do painel nunca passam da largura da tela */
 .form-grid input, .form-grid select { width: 100%; min-width: 0; }
+
+
+/* ---------- Versão 6: balcão (RF19) e cancelamento com motivo (RF20) ---------- */
+.form-grid .campo-inteiro { grid-column: 1 / -1; }
+.servicos-balcao { margin: 0; padding: 10px 12px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.servicos-balcao legend { padding: 0 6px; color: var(--muted); font-size: 14px; }
+.lista-checks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.lista-checks label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.form-grid .lista-checks input { width: 18px; min-width: 18px; height: 18px; flex: none; accent-color: var(--gold); }
+.total-balcao { margin: 0; align-self: center; font-weight: 700; color: var(--gold); }
+.etiqueta-balcao {
+    margin-left: 8px; padding: 3px 10px; border-radius: 999px;
+    background: #2a2440; color: #b9a6ff; font-size: 12px; font-weight: 800;
+}
+.motivo-cancelamento { margin: 4px 0 0; color: var(--red); font-size: 14px; }
+.modal-caixa { width: min(560px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; }
+.modal-caixa textarea {
+    width: 100%; min-height: 96px; padding: 10px 12px; resize: vertical;
+    border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface-soft); color: var(--text); font: inherit;
+}
+.modal-caixa label { display: grid; gap: 6px; margin-top: 6px; }
+.modal-caixa .notice { margin: 12px 0 0; }
+.lista-avisos { display: grid; gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; }
+.lista-avisos li {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft);
+}
+.lista-avisos .feito { opacity: .6; }
+.motivo-relatorio { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; max-width: 220px; }

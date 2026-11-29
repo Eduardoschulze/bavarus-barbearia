@@ -1,4 +1,4 @@
-// Painel da equipe (T03 a T06).
+// Painel da equipe (T03 a T08).
 // A tela esconde o que o perfil não pode usar, mas quem bloqueia de verdade
 // é o servidor (services/permissoes.py): se alguém chamar a rota direto,
 // recebe 401 ou 403.
@@ -131,6 +131,11 @@ function limparDadosDaTela() {
     $("usuario-perfil").textContent = "";
     $("form-bloqueio").reset();
     $("form-barbeiro").reset();
+    $("form-balcao").reset();
+    $("balcao-servicos").replaceChildren();
+    $("balcao-total").textContent = "";
+    $("balcao-barbeiro").replaceChildren(new Option("Escolha...", ""));
+    fecharModal();
     limparMensagem();
 }
 
@@ -258,6 +263,48 @@ window.addEventListener("pageshow", evento => {
 });
 
 // ----------------------------------------------------------------------
+// Janela de diálogo (motivo do cancelamento e avisos no WhatsApp - RF20)
+// ----------------------------------------------------------------------
+
+const modal = $("modal");
+
+function abrirModal({ eyebrow = "", titulo, texto = "", corpo = [], botoes = [] }) {
+    $("modal-eyebrow").textContent = eyebrow;
+    $("modal-titulo").textContent = titulo;
+    $("modal-texto").textContent = texto;
+    $("modal-corpo").replaceChildren(...corpo);
+    $("modal-botoes").replaceChildren(...botoes);
+    $("modal-erro").hidden = true;
+    modal.hidden = false;
+    const primeiro = modal.querySelector("textarea, button, a");
+    if (primeiro) primeiro.focus();
+}
+
+function fecharModal() {
+    modal.hidden = true;
+    $("modal-corpo").replaceChildren();
+    $("modal-botoes").replaceChildren();
+}
+
+function erroNoModal(texto) {
+    const erro = $("modal-erro");
+    erro.textContent = texto;
+    erro.hidden = false;
+}
+
+modal.addEventListener("keydown", evento => {
+    if (evento.key === "Escape") fecharModal();
+});
+
+function linkWhatsApp(texto, href, classe = "button-whatsapp") {
+    const a = criar("a", `button button-small ${classe}`, texto);
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener";
+    return a;
+}
+
+// ----------------------------------------------------------------------
 // Abas
 // ----------------------------------------------------------------------
 
@@ -268,6 +315,7 @@ function trocarAba(idAba) {
         tab.classList.toggle("active", tab.dataset.aba === idAba);
     });
     if (idAba === "aba-agenda") carregarAgenda();
+    if (idAba === "aba-balcao") prepararBalcao();
     if (idAba === "aba-bloqueios") carregarBloqueios();
     if (idAba === "aba-barbeiros") carregarBarbeiros();
     if (idAba === "aba-relatorio") prepararRelatorio();
@@ -382,30 +430,36 @@ function criarAgendamento(item) {
     const etiqueta = criar("span", `status status-${item.status}`, nomesStatus[item.status]);
     etiqueta.style.marginLeft = "8px";
     titulo.append(etiqueta);
+    if (item.origem === "BALCAO") titulo.append(criar("span", "etiqueta-balcao", "Balcão"));
     const barbeiro = usuario.perfil === "ADMIN" ? `${item.barbeiro} · ` : "";
     detalhes.append(
         titulo,
         criar("p", "", `${barbeiro}${item.servicos || "Serviços não informados"} · ${moeda(item.total)} · até ${item.fim}`),
     );
     detalhes.append(criarLinhaPagamento(item));
+    if (item.status === "CANCELADO" && item.motivo_cancelamento) {
+        detalhes.append(criar("p", "motivo-cancelamento", `Motivo do cancelamento: ${item.motivo_cancelamento}`));
+    }
 
     const acoes = criar("div", "appointment-actions");
 
     if (item.status === "AGENDADO") {
         acoes.append(
             botao("Confirmar e avisar no WhatsApp", "button-whatsapp", () => confirmar(item)),
-            botao("Cancelar", "button-danger", () => mudarStatus(item, "CANCELADO")),
+            botao("Cancelar", "button-danger", () => abrirCancelamento(item)),
         );
     } else if (item.status === "CONFIRMADO") {
-        const reenviar = criar("a", "button button-small button-quiet", "Reenviar WhatsApp");
-        reenviar.href = item.whatsapp_link;
-        reenviar.target = "_blank";
-        reenviar.rel = "noopener";
         acoes.append(
-            reenviar,
+            item.whatsapp_link ? linkWhatsApp("Reenviar WhatsApp", item.whatsapp_link, "button-quiet") : "",
             botao("Concluir", "button-primary", () => mudarStatus(item, "CONCLUIDO")),
-            botao("Cancelar", "button-danger", () => mudarStatus(item, "CANCELADO")),
+            botao("Cancelar", "button-danger", () => abrirCancelamento(item)),
         );
+    } else if (item.status === "CONCLUIDO" && item.origem === "BALCAO") {
+        // RN33 - lançou errado: cancela (com motivo) para não contar no relatório
+        acoes.append(botao("Cancelar lançamento", "button-danger", () => abrirCancelamento(item)));
+    } else if (item.status === "CANCELADO" && item.aviso_cancelamento_link) {
+        // RN35 - reenviar o aviso de cancelamento ao cliente
+        acoes.append(linkWhatsApp("Avisar cliente no WhatsApp", item.aviso_cancelamento_link));
     }
 
     card.append(horario, detalhes, acoes);
@@ -485,11 +539,79 @@ function mostrarMensagemComLink(cliente, link) {
     mensagemPainel.hidden = false;
 }
 
-async function mudarStatus(item, novoStatus) {
-    if (novoStatus === "CANCELADO" &&
-        !window.confirm(`Cancelar o atendimento de ${item.cliente}? Essa ação não pode ser desfeita.`)) {
+// RF20 / RN35 - cancelar pede o motivo e, em seguida, abre o WhatsApp da
+// barbearia na conversa do cliente com o aviso pronto.
+function abrirCancelamento(item) {
+    const lancamento = item.status === "CONCLUIDO" && item.origem === "BALCAO";
+    const campo = document.createElement("textarea");
+    campo.id = "motivo-cancelamento";
+    campo.maxLength = 150;
+    campo.required = true;
+    campo.placeholder = lancamento
+        ? "Ex.: lancei o serviço errado"
+        : "Ex.: tive um imprevisto com o meu filho";
+    const rotulo = criar("label", "", "Motivo do cancelamento (vai na mensagem para o cliente)");
+    if (lancamento) rotulo.textContent = "Motivo do cancelamento";
+    rotulo.htmlFor = campo.id;
+    rotulo.append(campo);
+
+    const temAviso = !lancamento && Boolean(item.telefone);
+    const confirmarBotao = botao(
+        temAviso ? "Cancelar e avisar no WhatsApp" : "Cancelar atendimento",
+        "button-danger",
+        () => cancelar(item, campo.value, temAviso, confirmarBotao),
+    );
+    abrirModal({
+        eyebrow: "CANCELAR",
+        titulo: `Cancelar ${lancamento ? "o lançamento de" : "o horário de"} ${item.cliente}?`,
+        texto: `${formatarDataBR(item.data)} às ${item.inicio} · ${item.servicos || ""}. Essa ação não pode ser desfeita.`
+            + (lancamento ? " O atendimento sai do relatório." : temAviso ? "" : " Esse cliente não tem telefone: não será possível avisar pelo WhatsApp."),
+        corpo: [rotulo],
+        botoes: [confirmarBotao, botao("Voltar", "button-quiet", fecharModal)],
+    });
+}
+
+async function cancelar(item, motivo, temAviso, botaoUsado) {
+    if (motivo.trim().length < 3) {
+        erroNoModal("Escreva o motivo do cancelamento (pelo menos 3 letras).");
         return;
     }
+    botaoUsado.disabled = true;
+    // Abre a aba já no clique (senão o navegador bloqueia como pop-up)
+    const aba = temAviso ? window.open("", "_blank") : null;
+    try {
+        const resposta = await request(`/api/painel/agendamentos/${item.id}`, {
+            method: "PATCH",
+            body: JSON.stringify({ status: "CANCELADO", motivo }),
+        });
+        fecharModal();
+        if (resposta.whatsapp_link && aba) {
+            aba.opener = null;
+            aba.location.href = resposta.whatsapp_link;
+            mostrarMensagem(`Horário de ${item.cliente} cancelado. Envie o aviso no WhatsApp.`, "success");
+        } else {
+            if (aba) aba.close();
+            if (resposta.whatsapp_link) {
+                mensagemPainel.replaceChildren(document.createTextNode(
+                    `Horário de ${item.cliente} cancelado. O navegador bloqueou a janela: `));
+                const a = criar("a", "", "abrir o WhatsApp");
+                a.href = resposta.whatsapp_link; a.target = "_blank"; a.rel = "noopener";
+                mensagemPainel.append(a);
+                mensagemPainel.className = "notice success";
+                mensagemPainel.hidden = false;
+            } else {
+                mostrarMensagem(`Atendimento de ${item.cliente} cancelado.`, "success");
+            }
+        }
+        carregarAgenda();
+    } catch (erro) {
+        if (aba) aba.close();
+        botaoUsado.disabled = false;
+        if (!modal.hidden) erroNoModal(erro.message); else mostrarMensagem(erro.message);
+    }
+}
+
+async function mudarStatus(item, novoStatus) {
     limparMensagem();
     try {
         await request(`/api/painel/agendamentos/${item.id}`, {
@@ -514,6 +636,82 @@ document.querySelectorAll("[data-periodo]").forEach(botaoPeriodo => {
         periodoAgenda = botaoPeriodo.dataset.periodo;
         carregarAgenda();
     });
+});
+
+// ----------------------------------------------------------------------
+// T08 - Atendimento no balcão (RF19, RN33, RN34)
+// ----------------------------------------------------------------------
+
+let servicosBalcao = [];
+
+function horaAgora() {
+    const agora = new Date();
+    return `${String(agora.getHours()).padStart(2, "0")}:${String(agora.getMinutes()).padStart(2, "0")}`;
+}
+
+async function prepararBalcao() {
+    if (!$("balcao-data").value) $("balcao-data").value = dataLocalISO();
+    if (!$("balcao-hora").value) $("balcao-hora").value = horaAgora();
+    $("balcao-data").max = dataLocalISO();
+    if (servicosBalcao.length) return;
+    try {
+        servicosBalcao = await request("/api/servicos");
+        const lista = $("balcao-servicos");
+        lista.replaceChildren();
+        servicosBalcao.forEach(servico => {
+            const caixa = document.createElement("input");
+            caixa.type = "checkbox";
+            caixa.value = servico.id;
+            caixa.addEventListener("change", atualizarTotalBalcao);
+            const rotulo = criar("label", "");
+            rotulo.append(caixa, document.createTextNode(`${servico.nome} · ${moeda(servico.preco)}`));
+            lista.append(rotulo);
+        });
+    } catch (erro) {
+        mostrarMensagem(erro.message);
+    }
+}
+
+function servicosMarcados() {
+    return [...document.querySelectorAll("#balcao-servicos input:checked")].map(caixa => Number(caixa.value));
+}
+
+function atualizarTotalBalcao() {
+    const ids = servicosMarcados();
+    const total = servicosBalcao.filter(s => ids.includes(s.id)).reduce((soma, s) => soma + s.preco, 0);
+    $("balcao-total").textContent = ids.length ? `Total: ${moeda(total)}` : "";
+}
+
+$("form-balcao").addEventListener("submit", async evento => {
+    evento.preventDefault();
+    limparMensagem();
+    const servicoIds = servicosMarcados();
+    if (!servicoIds.length) {
+        mostrarMensagem("Marque pelo menos um serviço que foi feito.");
+        return;
+    }
+    const dados = {
+        cliente: { nome: $("balcao-nome").value, telefone: $("balcao-telefone").value },
+        data: $("balcao-data").value,
+        horario: $("balcao-hora").value,
+        servico_ids: servicoIds,
+        forma_pagamento: $("balcao-pagamento").value,
+    };
+    if (usuario.perfil === "ADMIN") dados.barbeiro_id = $("balcao-barbeiro").value;
+    try {
+        const feito = await request("/api/painel/balcao", { method: "POST", body: JSON.stringify(dados) });
+        evento.target.reset();
+        $("balcao-total").textContent = "";
+        $("balcao-data").value = dataLocalISO();
+        $("balcao-hora").value = horaAgora();
+        mostrarMensagem(
+            `Atendimento de ${feito.cliente} registrado (${feito.servicos}, ${moeda(feito.valor_total)}, `
+            + `${feito.forma_pagamento_nome}) às ${feito.inicio} com ${feito.barbeiro}. Já está na agenda e no relatório.`,
+            "success",
+        );
+    } catch (erro) {
+        mostrarMensagem(erro.message);
+    }
 });
 
 // ----------------------------------------------------------------------
@@ -686,7 +884,7 @@ function renderizarRelatorio(relatorio) {
     } else {
         const caixa = criar("div", "tabela-caixa");
         const tabela = criar("table", "tabela-relatorio");
-        const colunas = ["Data", "Hora", "Barbeiro", "Cliente", "Serviços", "Pagamento", "Valor", "Situação"];
+        const colunas = ["Data", "Hora", "Barbeiro", "Cliente", "Serviços", "Pagamento", "Origem", "Valor", "Situação"];
         const cabecalhoTabela = document.createElement("thead");
         const linhaCabecalho = document.createElement("tr");
         colunas.forEach(coluna => {
@@ -700,6 +898,10 @@ function renderizarRelatorio(relatorio) {
             const linha = criar("tr", item.status === "CANCELADO" || item.status === "AGENDADO" ? "fora-da-soma" : "");
             const situacao = criar("td");
             situacao.append(criar("span", `status status-${item.status}`, nomesStatus[item.status]));
+            if (item.motivo_cancelamento) {
+                situacao.title = `Motivo: ${item.motivo_cancelamento}`;
+                situacao.append(criar("small", "motivo-relatorio", item.motivo_cancelamento));
+            }
             linha.append(
                 criar("td", "", formatarDataBR(item.data)),
                 criar("td", "", item.horario),
@@ -707,6 +909,7 @@ function renderizarRelatorio(relatorio) {
                 criar("td", "", item.cliente),
                 criar("td", "", item.servicos || "-"),
                 criar("td", "", item.forma_pagamento_nome),
+                criar("td", "", item.origem === "BALCAO" ? "Balcão" : "Site"),
                 criar("td", "valor", centavos(item.total_centavos)),
                 situacao,
             );
@@ -727,6 +930,10 @@ function renderizarRelatorio(relatorio) {
     blocos.append(criarBlocoTotais(
         "Por forma de pagamento",
         totais.por_pagamento.map(linha => [linha.nome, linha.quantidade, linha.valor_centavos]),
+    ));
+    blocos.append(criarBlocoTotais(
+        "Site x balcão",
+        (totais.por_origem || []).map(linha => [linha.nome, linha.quantidade, linha.valor_centavos]),
     ));
     if (!filtros.barbeiro) {
         blocos.append(criarBlocoTotais(
@@ -771,7 +978,7 @@ function criarBlocoTotais(titulo, linhas) {
 async function carregarSelectsDeBarbeiros() {
     const todos = await request("/api/painel/barbeiros");
     const barbeiros = todos.filter(b => b.ativo);
-    [[filtroBarbeiro, "Todos"], [$("bloqueio-barbeiro"), "Barbearia inteira"]].forEach(([select, primeiro]) => {
+    [[filtroBarbeiro, "Todos"], [$("bloqueio-barbeiro"), "Barbearia inteira"], [$("balcao-barbeiro"), "Escolha..."]].forEach(([select, primeiro]) => {
         select.replaceChildren(new Option(primeiro, ""));
         barbeiros.forEach(b => select.append(new Option(b.nome, b.id)));
     });
@@ -904,19 +1111,76 @@ async function removerFoto(item) {
 }
 
 async function alterarSituacao(item, ativo) {
-    if (!ativo && !window.confirm(`Inativar ${item.nome}? Ele não conseguirá mais entrar nem receber agendamentos.`)) {
+    limparMensagem();
+    if (!ativo) {
+        // RN36 - avisa antes quantos horários serão cancelados
+        let futuros = 0;
+        try {
+            futuros = (await request(`/api/painel/barbeiros/${item.id}/horarios-futuros`)).horarios_futuros;
+        } catch (erro) {
+            mostrarMensagem(erro.message);
+            return;
+        }
+        const texto = futuros
+            ? `Ele não conseguirá mais entrar nem receber agendamentos. ${futuros} horário${futuros === 1 ? "" : "s"} marcado${futuros === 1 ? "" : "s"} com ele ${futuros === 1 ? "será cancelado" : "serão cancelados"} com o motivo "Inatividade do barbeiro", e em seguida você avisa cada cliente pelo WhatsApp.`
+            : "Ele não conseguirá mais entrar nem receber agendamentos. Ele não tem horários marcados daqui para a frente.";
+        const confirmarBotao = botao(futuros ? "Inativar e cancelar os horários" : "Inativar", "button-danger",
+            () => enviarSituacao(item, false, confirmarBotao));
+        abrirModal({
+            eyebrow: "INATIVAR BARBEIRO",
+            titulo: `Inativar ${item.nome}?`,
+            texto,
+            botoes: [confirmarBotao, botao("Voltar", "button-quiet", fecharModal)],
+        });
         return;
     }
+    enviarSituacao(item, true);
+}
+
+async function enviarSituacao(item, ativo, botaoUsado) {
+    if (botaoUsado) botaoUsado.disabled = true;
     try {
-        await request(`/api/painel/barbeiros/${item.id}`, {
+        const resposta = await request(`/api/painel/barbeiros/${item.id}`, {
             method: "PATCH",
             body: JSON.stringify({ ativo }),
         });
+        fecharModal();
         carregarBarbeiros();
         carregarSelectsDeBarbeiros();
+        if (!ativo && resposta.cancelados && resposta.cancelados.length) {
+            mostrarAvisos(item, resposta.cancelados);
+        } else {
+            mostrarMensagem(`${item.nome} ${ativo ? "reativado" : "inativado"}.`, "success");
+        }
     } catch (erro) {
-        mostrarMensagem(erro.message);
+        if (botaoUsado) botaoUsado.disabled = false;
+        if (!modal.hidden) erroNoModal(erro.message); else mostrarMensagem(erro.message);
     }
+}
+
+// RN36 - lista dos clientes que tiveram o horário cancelado, cada um com o
+// botão do WhatsApp (mensagem pronta com o motivo "Inatividade do barbeiro").
+function mostrarAvisos(item, cancelados) {
+    const lista = criar("ul", "lista-avisos");
+    cancelados.forEach(aviso => {
+        const linha = criar("li");
+        linha.append(criar("span", "", `${formatarDataBR(aviso.data)} ${aviso.inicio} · ${aviso.cliente}`));
+        if (aviso.whatsapp_link) {
+            const link = linkWhatsApp("Avisar no WhatsApp", aviso.whatsapp_link);
+            link.addEventListener("click", () => linha.classList.add("feito"));
+            linha.append(link);
+        } else {
+            linha.append(criar("span", "muted", "sem telefone"));
+        }
+        lista.append(linha);
+    });
+    abrirModal({
+        eyebrow: "AVISAR CLIENTES",
+        titulo: `${item.nome} foi inativado`,
+        texto: `${cancelados.length} horário${cancelados.length === 1 ? " foi cancelado" : "s foram cancelados"}. Clique em cada cliente para abrir o WhatsApp com o aviso pronto. Se fechar esta janela, o botão "Avisar cliente" continua na agenda.`,
+        corpo: [lista],
+        botoes: [botao("Fechar", "button-quiet", fecharModal)],
+    });
 }
 
 // ----------------------------------------------------------------------

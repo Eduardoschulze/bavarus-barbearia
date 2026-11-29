@@ -37,6 +37,7 @@
             <!-- O menu "Barbeiros" só aparece para o ADMIN, mas quem barra de verdade é o servidor (403). -->
             <nav class="tabs" aria-label="Seções do painel">
                 <button class="tab active" type="button" data-aba="aba-agenda">Agenda</button>
+                <button class="tab" type="button" data-aba="aba-balcao">Atendimento no balcão</button>
                 <button class="tab" type="button" data-aba="aba-bloqueios">Bloqueios</button>
                 <button class="tab so-admin" type="button" data-aba="aba-relatorio" hidden>Relatório</button>
                 <button class="tab so-admin" type="button" data-aba="aba-barbeiros" hidden>Barbeiros</button>
@@ -50,7 +51,7 @@
                     <div>
                         <p class="eyebrow">AGENDA</p>
                         <h1 id="titulo-agenda">Minha agenda</h1>
-                        <p class="muted">Confirme os clientes de amanhã: o WhatsApp abre com a mensagem pronta, é só enviar.</p>
+                        <p class="muted">Confirme os clientes de amanhã: o WhatsApp abre com a mensagem pronta, é só enviar. Ao cancelar, informe o motivo e avise o cliente pelo WhatsApp.</p>
                     </div>
                     <div class="filters">
                         <!-- RF16 / RN28 - atalhos de período -->
@@ -74,6 +75,41 @@
                 <p id="periodo-agenda" class="periodo-atual" aria-live="polite"></p>
                 <div id="resumo" class="summary-grid" aria-live="polite"></div>
                 <div id="lista-agendamentos" class="appointment-list"></div>
+            </section>
+
+            <!-- T08 - Atendimento no balcão (RF19): cliente que chegou sem agendar -->
+            <section id="aba-balcao" class="aba" hidden>
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">CHEGOU SEM AGENDAR</p>
+                        <h1>Atendimento no balcão</h1>
+                        <p class="muted">Registre aqui quem foi atendido na hora, sem agendamento. Entra na agenda como concluído, ocupa o horário (ninguém agenda por cima) e conta no relatório do mês.</p>
+                    </div>
+                </div>
+                <form id="form-balcao" class="form-grid">
+                    <label class="so-admin" hidden>Barbeiro que atendeu
+                        <select id="balcao-barbeiro"><option value="">Escolha...</option></select>
+                    </label>
+                    <label class="campo-largo">Nome do cliente <input id="balcao-nome" maxlength="100" required autocomplete="off"></label>
+                    <label>Telefone (opcional) <input id="balcao-telefone" inputmode="tel" maxlength="16" placeholder="(49) 99999-0000" autocomplete="off"></label>
+                    <label>Data <input id="balcao-data" type="date" required></label>
+                    <label>Começou às <input id="balcao-hora" type="time" required></label>
+                    <fieldset class="campo-inteiro servicos-balcao">
+                        <legend>O que foi feito</legend>
+                        <div id="balcao-servicos" class="lista-checks"></div>
+                    </fieldset>
+                    <label>Forma de pagamento
+                        <select id="balcao-pagamento" required>
+                            <option value="">Escolha...</option>
+                            <option value="PIX">Pix</option>
+                            <option value="DINHEIRO">Dinheiro</option>
+                            <option value="DEBITO">Cartão de débito</option>
+                            <option value="CREDITO">Cartão de crédito</option>
+                        </select>
+                    </label>
+                    <p id="balcao-total" class="muted total-balcao" aria-live="polite"></p>
+                    <button class="button button-primary" type="submit">Registrar atendimento</button>
+                </form>
             </section>
 
             <!-- T06 - Bloqueios -->
@@ -170,6 +206,19 @@
                 <button id="continuar-conectado" class="button button-primary" type="button">Continuar conectado</button>
                 <button id="sair-agora" class="button button-quiet" type="button">Sair agora</button>
             </div>
+        </div>
+    </div>
+
+    <!-- RF20 - janela para o motivo do cancelamento e para os avisos no WhatsApp -->
+    <div id="modal" class="aviso-fundo" hidden>
+        <div class="aviso-caixa modal-caixa" role="dialog" aria-modal="true"
+             aria-labelledby="modal-titulo" aria-describedby="modal-texto">
+            <p id="modal-eyebrow" class="eyebrow"></p>
+            <h2 id="modal-titulo"></h2>
+            <p id="modal-texto" class="muted"></p>
+            <div id="modal-corpo"></div>
+            <p id="modal-erro" class="notice error" role="alert" hidden></p>
+            <div id="modal-botoes" class="aviso-botoes"></div>
         </div>
     </div>
 

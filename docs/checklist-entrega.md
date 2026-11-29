@@ -2,7 +2,7 @@
 
 | Item | Situação neste projeto |
 |---|---|
-| Miro completo e atualizado | ⬜ O quadro ainda mostra a primeira versão aprovada: as notas verdes cobrem só a versão 5 (RF16–RF18, RN28–RN32). Falta levar para o Miro as mudanças das versões 2 a 4 (perfis com login por barbeiro, WhatsApp sem Twilio, RF13–RF15, RN17–RN27, telas T05/T06) e preencher a nota "11. Uso de IA" |
+| Miro completo e atualizado | ✅ Quadro atualizado em 29/11/2026 com as versões 1 a 5: notas amarelas reescritas para a versão atual (RF01–RF18, RN01–RN32, perfis, escopo, erros, Uso de IA) e notas verdes com o histórico das versões 2 a 5. Link público só para visualização: https://miro.com/app/board/uXjVH0Nhr3Q=/ |
 | Planejamento apresentado e aprovado | ⬜ Apresentação 1 |
 | Pelo menos 8 requisitos funcionais | ✅ RF01–RF18 |
 | Pelo menos 10 regras de negócio específicas | ✅ RN01–RN32, implementadas e testadas |

@@ -112,6 +112,7 @@ O que **ninguém** pode fazer: excluir agendamentos ou barbeiros com histórico 
 | RN34 | O atendimento de balcão não pode ficar por cima de outro atendimento do mesmo barbeiro (agendado, confirmado ou concluído). O sistema mostra com quem está o horário ("Esse horário já está com João, 09:45 às 10:55"); se o cliente agendado não veio, o barbeiro cancela o agendamento dele (com motivo) e registra de novo. | `agendamentos._primeiro_conflito`; `validacoes.STATUS_OCUPAM_HORARIO` |
 | RN35 | **Cancelar exige motivo** (3 a 150 caracteres). O motivo fica gravado no atendimento e aparece na agenda e no relatório. Depois de cancelar, o WhatsApp da barbearia abre na conversa do cliente com a mensagem pronta: data, horário, serviços, barbeiro, o motivo e "Se tiver alguma dúvida ou quiser marcar outro horário, é só responder esta mensagem" (a mensagem sai do WhatsApp da BAVARUS). Enquanto o horário cancelado não passou, a agenda mostra "Avisar cliente no WhatsApp" para reenviar. Cliente sem telefone (só no balcão) não tem aviso. | `agendamentos.atualizar_status`; `whatsapp.montar_mensagem_cancelamento`; `validacoes.validar_motivo` |
 | RN36 | **Inativar um barbeiro cancela os horários futuros dele** (agendados e confirmados que ainda não começaram), na mesma transação, com o motivo "Inatividade do barbeiro". Antes de inativar, o painel avisa quantos horários serão cancelados; depois, mostra a lista de clientes, cada um com o botão do WhatsApp com o aviso pronto. Atendimentos que já aconteceram não mudam (o histórico continua no relatório). | `usuarios.alterar_situacao`; `agendamentos.cancelar_futuros_do_barbeiro` |
+| RN37 | **Dia em que a barbearia não abre:** os dias de atendimento vêm do expediente dos barbeiros ativos (hoje, terça a sábado). Se o cliente escolher um dia fechado (ex.: domingo), a tela mostra só o aviso "A BAVARUS Barbeiros não abre aos domingos. Atendemos de terça a sábado: escolha outro dia." e **não mostra** os horários, os dados do cliente nem o resumo. Se o barbeiro escolhido não atende naquele dia, o aviso diz isso e sugere outro dia ou outro barbeiro. Dia aberto mas sem nenhum horário livre: "Não há horários livres nesta data. Escolha outro dia." (ou "Não há mais horários livres hoje."). Embaixo do campo de data aparece "Atendemos de terça a sábado. Escolha um dia de hoje até DD/MM." | `agendamentos.consultar_disponibilidade`; `agenda.dias_de_atendimento`, `descrever_dias`; rota `/api/funcionamento` |
 | RN24 | Foto do barbeiro: só JPG, PNG ou WEBP de até 2 MB, conferidos pelos primeiros bytes do arquivo (não pelo nome). O nome do arquivo é gerado pelo servidor; a foto antiga é apagada ao trocar. | `services/fotos.py` |
 
 ### Relação com as 10 regras gerais do enunciado (seção 5)
@@ -143,6 +144,7 @@ O que **ninguém** pode fazer: excluir agendamentos ou barbeiros com histórico 
    - *Erro:* não escolheu a forma de pagamento → o botão "Confirmar agendamento" fica bloqueado (e o servidor recusa com 400).
    - *Alternativa:* escolheu "Sem preferência" → vê os horários de todos juntos; na reserva o sistema escolhe o barbeiro (RN23) e a tela T02 mostra quem vai atender.
    - *Alternativa:* quer outro barbeiro → "Trocar barbeiro" na faixa do topo reabre a escolha.
+   - *Erro:* escolheu um domingo → aparece só o aviso "A BAVARUS Barbeiros não abre aos domingos. Atendemos de terça a sábado: escolha outro dia."; os horários e o resumo não aparecem (RN37).
 
 **Jornada 2 — Barbeiro confirma os clientes de amanhã (fim do expediente)**
 1. Abre `/painel` (T03), entra com o próprio usuário.
@@ -354,6 +356,7 @@ erDiagram
 | Telefone | 10 ou 11 dígitos com DDD (máscara é removida) | DDD com 0, celular sem 9, tamanho errado |
 | Data | hoje até +30 dias, formato AAAA-MM-DD | data passada, além do limite, formato errado |
 | Horário | HH:MM, no futuro, dentro do expediente e livre | horário passado, fora do expediente, ocupado ou bloqueado |
+| Dia escolhido pelo cliente | dia em que a barbearia (e o barbeiro escolhido) atende | dia fechado (ex.: domingo): só o aviso aparece, sem horários e sem resumo (RN37) |
 | Serviços | 1 a 4 IDs diferentes de serviços ativos | lista vazia, repetidos, inativos, mais de 4 |
 | Status | somente as transições da RN10 | qualquer outra |
 | Usuário | 3–30: letras sem acento, números, ponto, _ (vira minúsculo) | vazio, acento, espaço, já existente |

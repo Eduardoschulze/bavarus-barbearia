@@ -52,7 +52,7 @@ Ao abrir o site, o cliente vê o nome BAVARUS no fundo e um botão verde grande 
 
 As permissões são verificadas no servidor (`services/permissoes.py`): chamar uma rota sem permissão devolve 401 ou 403.
 
-As 36 regras de negócio, jornadas, fluxos, telas e o modelo do banco estão em [`docs/planejamento.md`](docs/planejamento.md).
+As 37 regras de negócio, jornadas, fluxos, telas e o modelo do banco estão em [`docs/planejamento.md`](docs/planejamento.md).
 
 ## Tecnologias
 

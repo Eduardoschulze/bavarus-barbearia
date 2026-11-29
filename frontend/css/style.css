@@ -1492,3 +1492,88 @@ body {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+
+/* ==========================================================
+   AJUSTES DA VERSÃO 6 (teste no celular)
+========================================================== */
+
+/* RN37 - aviso de dia fechado / sem horários livres */
+.aviso-data {
+    margin: 14px 0 0;
+    padding: 12px 14px;
+    border: 1px solid rgba(201, 164, 92, 0.45);
+    border-radius: 8px;
+    background: rgba(201, 164, 92, 0.08);
+    color: var(--branco);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.aviso-data[hidden] {
+    display: none;
+}
+
+/* Campo de data: no iPhone (Safari) o campo de data tem uma largura
+   própria e passava da caixa. Aqui ele fica preso à largura da caixa. */
+.campo-data input[type="date"] {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+@supports (-webkit-touch-callout: none) {
+    /* só iPhone/iPad */
+    .campo-data input[type="date"] {
+        -webkit-appearance: none;
+        appearance: none;
+        line-height: 52px;
+        text-align: left;
+    }
+
+    .campo-data input[type="date"]::-webkit-date-and-time-value {
+        margin: 0;
+        text-align: left;
+    }
+}
+
+/* Cards de serviço menores no celular (2 por linha) */
+@media (max-width: 600px) {
+
+    .lista-servicos {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .card-servico {
+        min-height: 0;
+        padding: 14px;
+        border-radius: 10px;
+    }
+
+    .card-servico:hover {
+        transform: none;
+    }
+
+    .card-servico h3 {
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.25;
+    }
+
+    .card-servico p {
+        margin: 2px 0 0;
+        font-size: 13px;
+    }
+
+    .card-servico strong {
+        display: block;
+        margin-top: 10px;
+        font-size: 16px;
+    }
+
+    .campo-data {
+        padding: 16px;
+    }
+}

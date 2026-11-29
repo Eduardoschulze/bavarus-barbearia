@@ -21,6 +21,7 @@ let barbeirosCarregados = [];
 // ==========================================================
 
 const estado = {
+    diaDisponivel: false,  // RN37 - o dia escolhido tem horários livres?
     barbeiro: null,
     servicos: [],
     data: "",
@@ -199,11 +200,60 @@ async function iniciar() {
 
     configurarEntrada();
 
+    carregarFuncionamento();
+
     await carregarBarbeiros();
 
     await carregarServicos();
 
     configurarEventos();
+}
+
+
+// ==========================================================
+// DIAS DE FUNCIONAMENTO (RN37) - texto embaixo do campo de data
+// ==========================================================
+
+async function carregarFuncionamento() {
+    const dica = document.getElementById("dica-data");
+    if (!dica || !dataAgendamento) return;
+    const ate = dataAgendamento.max ? formatarDataCurta(dataAgendamento.max) : "";
+    try {
+        const resposta = await fetch(`${API}/funcionamento`);
+        const dados = await resposta.json();
+        if (resposta.ok && dados.texto) {
+            dica.textContent =
+                `Atendemos de ${dados.texto}. Escolha um dia de hoje até ${ate}.`;
+            return;
+        }
+    } catch (erro) {
+        console.error(erro);
+    }
+    dica.textContent = `Escolha um dia de hoje até ${ate}.`;
+}
+
+function formatarDataCurta(iso) {
+    const [, mes, dia] = iso.split("-");
+    return `${dia}/${mes}`;
+}
+
+// Mostra o aviso do dia (fechado / sem horários) e esconde o resto
+function mostrarAvisoData(texto) {
+    const aviso = document.getElementById("aviso-data");
+    if (!aviso) return;
+    aviso.textContent = texto || "";
+    aviso.hidden = !texto;
+}
+
+function diaIndisponivel(texto) {
+    estado.diaDisponivel = false;
+    estado.horario = null;
+    if (listaHorarios) listaHorarios.innerHTML = "";
+    mostrarAvisoData(texto);
+    esconderSecao(secaoHorarios);
+    esconderSecao(secaoCliente);
+    esconderSecao(resumoAgendamento);
+    atualizarEstadoBotao();
 }
 
 
@@ -787,6 +837,9 @@ function configurarEventos() {
                 estado.horario =
                     null;
 
+                estado.diaDisponivel = false;
+                mostrarAvisoData("");
+
                 limparMensagem();
 
                 if (
@@ -938,6 +991,23 @@ async function carregarDisponibilidade() {
 
         estado.duracaoTotal =
             dados.duracao_total_minutos;
+
+        // RN37 - fechado neste dia, ou sem nenhum horário livre:
+        // só o aviso aparece (sem horários, dados e resumo).
+        if (
+            dados.aberto === false ||
+            !Array.isArray(dados.horarios) ||
+            dados.horarios.length === 0
+        ) {
+            diaIndisponivel(
+                dados.aviso ||
+                "Não há horários livres nesta data. Escolha outro dia."
+            );
+            return;
+        }
+
+        estado.diaDisponivel = true;
+        mostrarAvisoData("");
 
         renderizarHorarios(
             dados.horarios
@@ -1493,6 +1563,8 @@ function reiniciarFormularioAgendamento() {
     estado.duracaoTotal = 0;
     estado.valorTotal = 0;
     estado.formaPagamento = null;
+    estado.diaDisponivel = false;
+    mostrarAvisoData("");
     opcoesPagamento.forEach(opcao => { opcao.checked = false; });
 
     if (nomeCliente) nomeCliente.value = "";
@@ -1658,10 +1730,17 @@ function atualizarResumo() {
     if (
         estado.barbeiro &&
         estado.servicos.length > 0 &&
-        estado.data
+        estado.data &&
+        estado.diaDisponivel
     ) {
 
         mostrarSecao(
+            resumoAgendamento
+        );
+
+    } else {
+
+        esconderSecao(
             resumoAgendamento
         );
     }

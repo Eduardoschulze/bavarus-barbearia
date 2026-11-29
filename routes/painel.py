@@ -1,4 +1,4 @@
-"""Rotas do painel (T03 a T07): login, agenda, bloqueios, barbeiros e relatório.
+"""Rotas do painel (T03 a T08): login, agenda, balcão, bloqueios, barbeiros e relatório.
 
 Toda rota abaixo de /api/painel exige login (RN13). O que cada perfil
 pode fazer é decidido em services/permissoes.py (RN15 e RN16).
@@ -103,11 +103,12 @@ def agenda():
 @painel_bp.patch("/agendamentos/<int:agendamento_id>")
 @login_required
 def mudar_status(agendamento_id):
-    """RF08 - muda o status (RN10). Ao confirmar, devolve o link do WhatsApp (RF09)."""
+    """RF08 - muda o status (RN10). Ao confirmar, devolve o link do WhatsApp (RF09).
+    Ao cancelar, exige o motivo e devolve o link do aviso ao cliente (RF20, RN35)."""
     dados = request.get_json(silent=True) or {}
     with abrir_cursor() as (conexao, cursor):
         resultado = agendamentos.atualizar_status(
-            conexao, cursor, g.usuario, agendamento_id, dados.get("status")
+            conexao, cursor, g.usuario, agendamento_id, dados.get("status"), dados.get("motivo")
         )
     return jsonify(resultado)
 
@@ -122,6 +123,17 @@ def mudar_forma_pagamento(agendamento_id):
             conexao, cursor, g.usuario, agendamento_id, dados.get("forma_pagamento")
         )
     return jsonify(resultado)
+
+
+@painel_bp.post("/balcao")
+@login_required
+def registrar_balcao():
+    """RF19 - atendimento de quem chegou sem agendar (RN33, RN34)."""
+    with abrir_cursor() as (conexao, cursor):
+        resultado = agendamentos.registrar_balcao(
+            conexao, cursor, g.usuario, request.get_json(silent=True)
+        )
+    return jsonify(resultado), 201
 
 
 # ---------------- Relatório (só admin) ----------------
@@ -181,10 +193,19 @@ def cadastrar_barbeiro():
     return jsonify(barbeiro), 201
 
 
+@painel_bp.get("/barbeiros/<int:barbeiro_id>/horarios-futuros")
+@login_required
+def horarios_futuros_barbeiro(barbeiro_id):
+    """RN36 - quantos horários serão cancelados se o barbeiro for inativado."""
+    with abrir_cursor() as (_, cursor):
+        return jsonify(usuarios.contar_horarios_futuros(cursor, g.usuario, barbeiro_id))
+
+
 @painel_bp.patch("/barbeiros/<int:barbeiro_id>")
 @login_required
 def alterar_situacao_barbeiro(barbeiro_id):
-    """RF13 - ativar/inativar barbeiro (RN12, RN20)."""
+    """RF13 - ativar/inativar barbeiro (RN12, RN20). Ao inativar, cancela os
+    horários futuros dele e devolve os avisos para os clientes (RN36)."""
     with abrir_cursor() as (conexao, cursor):
         return jsonify(
             usuarios.alterar_situacao(

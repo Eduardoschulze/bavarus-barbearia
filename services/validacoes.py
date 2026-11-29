@@ -12,6 +12,10 @@ from services.erros import ErroNegocio
 
 STATUS_VALIDOS = {"AGENDADO", "CONFIRMADO", "CANCELADO", "CONCLUIDO"}
 STATUS_ATIVOS = ("AGENDADO", "CONFIRMADO")
+# RN04 / RN34 - o que ocupa o horário do barbeiro: tudo que não foi cancelado.
+# CONCLUIDO entra por causa do atendimento de balcão: ele é registrado
+# quando começa e ainda ocupa a cadeira até terminar.
+STATUS_OCUPAM_HORARIO = ("AGENDADO", "CONFIRMADO", "CONCLUIDO")
 
 # RN10 - transições de status permitidas.
 # CANCELADO e CONCLUIDO são finais: não podem mais mudar.
@@ -248,11 +252,45 @@ def validar_senha(senha):
 # Bloqueios de agenda (RN21)
 # ----------------------------------------------------------------------
 
-def validar_motivo(motivo):
+def validar_motivo(motivo, do_que="do bloqueio"):
+    """Motivo de bloqueio (RN21) ou de cancelamento (RN35): 3 a 150 caracteres."""
     motivo = " ".join(str(motivo or "").split())
     if len(motivo) < 3 or len(motivo) > 150:
-        raise ErroNegocio("Informe o motivo do bloqueio (3 a 150 caracteres).")
+        raise ErroNegocio(f"Informe o motivo {do_que} (3 a 150 caracteres).")
     return motivo
+
+
+# ----------------------------------------------------------------------
+# Atendimento de balcão (RF19) e cancelamento (RF20)
+# ----------------------------------------------------------------------
+
+# RN36 - motivo gravado quando o dono inativa o barbeiro
+MOTIVO_INATIVIDADE = "Inatividade do barbeiro"
+
+# RN33 - até quantos dias para trás dá para lançar um atendimento esquecido
+DIAS_MAXIMOS_BALCAO = 30
+
+
+def validar_telefone_opcional(telefone):
+    """RN33 - no balcão o telefone é opcional; se vier, segue a RN07."""
+    if not re.sub(r"\D", "", str(telefone or "")):
+        return None
+    return validar_telefone(telefone)
+
+
+def validar_inicio_balcao(inicio, agora=None):
+    """RN33 - registra o que já começou (não dá para lançar no futuro)
+    e no máximo DIAS_MAXIMOS_BALCAO dias para trás."""
+    agora = agora or agora_local()
+    if inicio > agora:
+        raise ErroNegocio(
+            "O atendimento de balcão é registrado depois que começa. "
+            "Para um horário futuro, use o agendamento pelo site.", 422
+        )
+    if inicio < agora - timedelta(days=DIAS_MAXIMOS_BALCAO):
+        raise ErroNegocio(
+            f"Só dá para registrar atendimentos dos últimos {DIAS_MAXIMOS_BALCAO} dias.", 422
+        )
 
 
 def validar_periodo_bloqueio(inicio, fim, agora=None):

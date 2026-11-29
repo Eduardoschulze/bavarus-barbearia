@@ -15,6 +15,7 @@ from services.permissoes import exigir_dono_do_registro
 from services.validacoes import (
     SEM_PREFERENCIA,
     STATUS_ATIVOS,
+    STATUS_OCUPAM_HORARIO,
     agora_local,
     converter_data,
     converter_horario,
@@ -23,12 +24,20 @@ from services.validacoes import (
     validar_data_agendamento,
     validar_forma_pagamento,
     validar_ids_servicos,
+    validar_id_positivo,
+    validar_inicio_balcao,
     validar_inicio_futuro,
+    validar_motivo,
     validar_nome,
     validar_telefone,
+    validar_telefone_opcional,
     validar_transicao_status,
 )
-from services.whatsapp import montar_link_whatsapp, montar_mensagem_confirmacao
+from services.whatsapp import (
+    montar_link_whatsapp,
+    montar_mensagem_cancelamento,
+    montar_mensagem_confirmacao,
+)
 
 
 def buscar_barbeiro_ativo(cursor, barbeiro_id, bloquear=False):
@@ -295,6 +304,7 @@ def listar_agenda(cursor, de, ate, barbeiro_id=None):
         f"""
         SELECT
             a.id, a.inicio, a.fim, a.status, a.barbeiro_id, a.forma_pagamento,
+            a.origem, a.motivo_cancelamento,
             c.nome AS cliente, c.telefone,
             b.nome AS barbeiro,
             COALESCE(GROUP_CONCAT(s.nome ORDER BY s.nome SEPARATOR ', '), '') AS servicos,
@@ -307,16 +317,23 @@ def listar_agenda(cursor, de, ate, barbeiro_id=None):
         WHERE a.inicio >= %s AND a.inicio < %s
           {filtro_barbeiro}
         GROUP BY a.id, a.inicio, a.fim, a.status, a.barbeiro_id, a.forma_pagamento,
-                 c.nome, c.telefone, b.nome
+                 a.origem, a.motivo_cancelamento, c.nome, c.telefone, b.nome
         ORDER BY a.inicio, b.nome
         """,
         parametros,
     )
     agendamentos = cursor.fetchall()
+    agora = agora_local()
     for item in agendamentos:
         # Link para reenviar a confirmação (só faz sentido se já foi confirmado)
         item["whatsapp_link"] = (
             _link_confirmacao(item) if item["status"] == "CONFIRMADO" else None
+        )
+        # RN35 - cancelado que ainda ia acontecer: botão para (re)avisar o cliente
+        item["aviso_cancelamento_link"] = (
+            _link_cancelamento(item)
+            if item["status"] == "CANCELADO" and item["motivo_cancelamento"]
+            and item["fim"] > agora else None
         )
         item["data"] = item["inicio"].date().isoformat()
         item["inicio"] = item["inicio"].strftime("%H:%M")
@@ -334,14 +351,39 @@ def _link_confirmacao(item):
     return montar_link_whatsapp(item["telefone"], mensagem)
 
 
-def atualizar_status(conexao, cursor, usuario, agendamento_id, novo_status):
+def _link_cancelamento(item):
+    """RN35 - item precisa ter cliente, telefone, inicio, servicos, barbeiro
+    e motivo_cancelamento. Sem telefone (balcão) não há link."""
+    mensagem = montar_mensagem_cancelamento(
+        item["cliente"], item["inicio"], item["servicos"] or "-",
+        item["barbeiro"], item["motivo_cancelamento"],
+    )
+    return montar_link_whatsapp(item["telefone"], mensagem)
+
+
+def _servicos_do_agendamento(cursor, agendamento_id):
+    cursor.execute(
+        """
+        SELECT GROUP_CONCAT(s.nome ORDER BY s.nome SEPARATOR ', ') AS servicos
+        FROM agendamento_servicos ags
+        JOIN servicos s ON s.id = ags.servico_id
+        WHERE ags.agendamento_id = %s
+        """,
+        (agendamento_id,),
+    )
+    return cursor.fetchone()["servicos"] or ""
+
+
+def atualizar_status(conexao, cursor, usuario, agendamento_id, novo_status, motivo=None):
     """RF08 - muda o status (RN10) de um agendamento da agenda permitida (RN16).
 
     Ao CONFIRMAR, devolve o link do WhatsApp com a mensagem pronta (RF09, RN22).
+    Ao CANCELAR, o motivo é obrigatório e volta o link do WhatsApp com o
+    aviso de cancelamento para o cliente (RF20, RN35).
     """
     cursor.execute(
         """
-        SELECT a.id, a.status, a.inicio, a.barbeiro_id,
+        SELECT a.id, a.status, a.inicio, a.barbeiro_id, a.origem,
                c.nome AS cliente, c.telefone, b.nome AS barbeiro
         FROM agendamentos a
         JOIN clientes c ON c.id = a.cliente_id
@@ -357,26 +399,41 @@ def atualizar_status(conexao, cursor, usuario, agendamento_id, novo_status):
 
     exigir_dono_do_registro(usuario, agendamento["barbeiro_id"])   # RN16
 
-    novo_status = validar_transicao_status(
-        agendamento["status"], novo_status, agendamento["inicio"]
+    balcao_lancado_errado = (
+        agendamento["origem"] == "BALCAO" and agendamento["status"] == "CONCLUIDO"
+        and str(novo_status or "").upper() == "CANCELADO"
     )
-    cursor.execute(
-        "UPDATE agendamentos SET status = %s WHERE id = %s", (novo_status, agendamento_id)
-    )
-
-    resposta = {"id": agendamento_id, "status": novo_status, "whatsapp_link": None}
-    if novo_status == "CONFIRMADO":
-        cursor.execute(
-            """
-            SELECT GROUP_CONCAT(s.nome ORDER BY s.nome SEPARATOR ', ') AS servicos
-            FROM agendamento_servicos ags
-            JOIN servicos s ON s.id = ags.servico_id
-            WHERE ags.agendamento_id = %s
-            """,
-            (agendamento_id,),
+    if balcao_lancado_errado:
+        # RN33 - atendimento de balcão lançado errado pode ser cancelado (com
+        # motivo), para não contar no relatório. Não há aviso: já aconteceu.
+        novo_status = "CANCELADO"
+    else:
+        novo_status = validar_transicao_status(
+            agendamento["status"], novo_status, agendamento["inicio"]
         )
-        agendamento["servicos"] = cursor.fetchone()["servicos"] or ""
+    if novo_status == "CANCELADO":
+        motivo = validar_motivo(motivo, "do cancelamento")          # RN35
+        cursor.execute(
+            "UPDATE agendamentos SET status = 'CANCELADO', motivo_cancelamento = %s "
+            "WHERE id = %s",
+            (motivo, agendamento_id),
+        )
+    else:
+        cursor.execute(
+            "UPDATE agendamentos SET status = %s WHERE id = %s", (novo_status, agendamento_id)
+        )
+
+    resposta = {"id": agendamento_id, "status": novo_status, "whatsapp_link": None,
+                "cliente": agendamento["cliente"], "tem_telefone": bool(agendamento["telefone"])}
+    if novo_status in ("CONFIRMADO", "CANCELADO"):
+        agendamento["servicos"] = _servicos_do_agendamento(cursor, agendamento_id)
+    if novo_status == "CONFIRMADO":
         resposta["whatsapp_link"] = _link_confirmacao(agendamento)
+    if novo_status == "CANCELADO":
+        agendamento["motivo_cancelamento"] = motivo
+        resposta["motivo_cancelamento"] = motivo
+        if not balcao_lancado_errado:
+            resposta["whatsapp_link"] = _link_cancelamento(agendamento)
 
     conexao.commit()
     return resposta
@@ -405,3 +462,170 @@ def atualizar_forma_pagamento(conexao, cursor, usuario, agendamento_id, forma):
         "forma_pagamento": forma,
         "forma_pagamento_nome": nome_forma_pagamento(forma),
     }
+
+
+# ----------------------------------------------------------------------
+# Atendimento de balcão (RF19) - cliente que chegou sem agendar
+# ----------------------------------------------------------------------
+
+def _primeiro_conflito(cursor, barbeiro_id, inicio, fim):
+    """RN34 - outro atendimento do barbeiro (não cancelado) no mesmo horário."""
+    cursor.execute(
+        f"""
+        SELECT a.inicio, a.fim, c.nome AS cliente
+        FROM agendamentos a
+        JOIN clientes c ON c.id = a.cliente_id
+        WHERE a.barbeiro_id = %s
+          AND a.status IN ({",".join(["%s"] * len(STATUS_OCUPAM_HORARIO))})
+          AND a.inicio < %s AND a.fim > %s
+        ORDER BY a.inicio
+        LIMIT 1
+        """,
+        (barbeiro_id, *STATUS_OCUPAM_HORARIO, fim, inicio),
+    )
+    return cursor.fetchone()
+
+
+def registrar_balcao(conexao, cursor, usuario, dados):
+    """RF19 - registra um atendimento feito na hora, sem agendamento.
+
+    RN33: o barbeiro registra só na própria agenda (RN16) e o admin em
+    qualquer uma; nome, serviços e forma de pagamento são obrigatórios,
+    o telefone é opcional; o horário já começou (até 30 dias para trás).
+    Entra direto como CONCLUIDO, com origem BALCAO, e conta no relatório.
+    RN34: não pode ficar por cima de outro atendimento do mesmo barbeiro.
+    """
+    if not isinstance(dados, dict):
+        raise ErroNegocio("Envie os dados do atendimento em JSON.")
+
+    if usuario["perfil"] == "ADMIN":
+        if not dados.get("barbeiro_id"):
+            raise ErroNegocio("Escolha o barbeiro que fez o atendimento.")
+        barbeiro_id = validar_id_positivo(dados.get("barbeiro_id"), "Barbeiro")
+    else:
+        barbeiro_id = validar_id_positivo(dados.get("barbeiro_id") or usuario["id"], "Barbeiro")
+    exigir_dono_do_registro(usuario, barbeiro_id)                    # RN16
+
+    cliente = dados.get("cliente") or {}
+    nome = validar_nome(cliente.get("nome"))
+    telefone = validar_telefone_opcional(cliente.get("telefone"))
+    ids_servicos = validar_ids_servicos(dados.get("servico_ids"))
+    forma_pagamento = validar_forma_pagamento(dados.get("forma_pagamento"))
+    inicio = datetime.combine(
+        converter_data(dados.get("data")), converter_horario(dados.get("horario"))
+    )
+    validar_inicio_balcao(inicio)                                     # RN33
+
+    barbeiro = buscar_barbeiro_ativo(cursor, barbeiro_id, bloquear=True)
+    servicos = buscar_servicos_ativos(cursor, ids_servicos)
+    duracao_total = sum(servico["duracao_minutos"] for servico in servicos)
+    valor_total_centavos = sum(servico["preco_centavos"] for servico in servicos)
+    fim = inicio + timedelta(minutes=duracao_total)
+
+    conflito = _primeiro_conflito(cursor, barbeiro_id, inicio, fim)   # RN34
+    if conflito:
+        raise ErroNegocio(
+            f"Esse horário já está com {conflito['cliente']} "
+            f"({conflito['inicio'].strftime('%H:%M')} às {conflito['fim'].strftime('%H:%M')}). "
+            "Se esse cliente não veio, cancele o agendamento dele (com o motivo) "
+            "e registre de novo.",
+            409,
+        )
+
+    # RN06 - com telefone, usa o cadastro que já existe; sem telefone, cria um novo
+    cliente_id = None
+    if telefone:
+        cursor.execute("SELECT id FROM clientes WHERE telefone = %s FOR UPDATE", (telefone,))
+        existente = cursor.fetchone()
+        if existente:
+            cliente_id = existente["id"]
+            cursor.execute("UPDATE clientes SET nome = %s WHERE id = %s", (nome, cliente_id))
+    if cliente_id is None:
+        cursor.execute(
+            "INSERT INTO clientes (nome, telefone) VALUES (%s, %s)", (nome, telefone)
+        )
+        cliente_id = cursor.lastrowid
+
+    cursor.execute(
+        """
+        INSERT INTO agendamentos
+            (cliente_id, barbeiro_id, inicio, fim, status, forma_pagamento, origem)
+        VALUES (%s, %s, %s, %s, 'CONCLUIDO', %s, 'BALCAO')
+        """,
+        (cliente_id, barbeiro_id, inicio, fim, forma_pagamento),
+    )
+    agendamento_id = cursor.lastrowid
+    for servico in servicos:                                          # RN11
+        cursor.execute(
+            """
+            INSERT INTO agendamento_servicos
+                (agendamento_id, servico_id, preco_centavos, duracao_minutos)
+            VALUES (%s, %s, %s, %s)
+            """,
+            (agendamento_id, servico["id"], servico["preco_centavos"], servico["duracao_minutos"]),
+        )
+    conexao.commit()
+
+    return {
+        "id": agendamento_id,
+        "cliente": nome,
+        "barbeiro": barbeiro["nome"],
+        "servicos": ", ".join(servico["nome"] for servico in servicos),
+        "data": inicio.date().isoformat(),
+        "inicio": inicio.strftime("%H:%M"),
+        "fim": fim.strftime("%H:%M"),
+        "valor_total": valor_total_centavos / 100,
+        "forma_pagamento_nome": nome_forma_pagamento(forma_pagamento),
+        "status": "CONCLUIDO",
+        "origem": "BALCAO",
+    }
+
+
+# ----------------------------------------------------------------------
+# Barbeiro inativado (RN36) - cancela o que ele tinha pela frente
+# ----------------------------------------------------------------------
+
+def _futuros_do_barbeiro(cursor, barbeiro_id, bloquear=False):
+    sql = f"""
+        SELECT a.id, a.inicio, c.nome AS cliente, c.telefone, b.nome AS barbeiro
+        FROM agendamentos a
+        JOIN clientes c ON c.id = a.cliente_id
+        JOIN barbeiros b ON b.id = a.barbeiro_id
+        WHERE a.barbeiro_id = %s
+          AND a.status IN ({",".join(["%s"] * len(STATUS_ATIVOS))})
+          AND a.inicio >= %s
+        ORDER BY a.inicio
+    """
+    if bloquear:
+        sql += " FOR UPDATE"
+    cursor.execute(sql, (barbeiro_id, *STATUS_ATIVOS, agora_local()))
+    return cursor.fetchall()
+
+
+def contar_futuros_do_barbeiro(cursor, barbeiro_id):
+    """Para o aviso antes de inativar: "tem X horários que serão cancelados"."""
+    return len(_futuros_do_barbeiro(cursor, barbeiro_id))
+
+
+def cancelar_futuros_do_barbeiro(cursor, barbeiro_id, motivo):
+    """RN36 - cancela os horários futuros (agendados e confirmados) e devolve
+    a lista de avisos com o link do WhatsApp de cada cliente.
+    Não faz commit: faz parte da mesma transação que inativa o barbeiro."""
+    avisos = []
+    for item in _futuros_do_barbeiro(cursor, barbeiro_id, bloquear=True):
+        cursor.execute(
+            "UPDATE agendamentos SET status = 'CANCELADO', motivo_cancelamento = %s "
+            "WHERE id = %s",
+            (motivo, item["id"]),
+        )
+        item["servicos"] = _servicos_do_agendamento(cursor, item["id"])
+        item["motivo_cancelamento"] = motivo
+        avisos.append({
+            "id": item["id"],
+            "cliente": item["cliente"],
+            "data": item["inicio"].date().isoformat(),
+            "inicio": item["inicio"].strftime("%H:%M"),
+            "servicos": item["servicos"],
+            "whatsapp_link": _link_cancelamento(item),
+        })
+    return avisos

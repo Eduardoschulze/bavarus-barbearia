@@ -10,7 +10,14 @@ from services.erros import ErroNegocio
 from services.fotos import url_da_foto
 from services.permissoes import exigir_admin, exigir_nao_e_o_proprio
 from services.sessoes import encerrar_sessoes_do_barbeiro
-from services.validacoes import agora_local, validar_nome, validar_senha, validar_usuario
+from services.agendamentos import cancelar_futuros_do_barbeiro, contar_futuros_do_barbeiro
+from services.validacoes import (
+    MOTIVO_INATIVIDADE,
+    agora_local,
+    validar_nome,
+    validar_senha,
+    validar_usuario,
+)
 
 MENSAGEM_LOGIN_INVALIDO = "Usuário ou senha incorretos."
 
@@ -162,8 +169,19 @@ def cadastrar_barbeiro(conexao, cursor, usuario_logado, dados):
             "perfil": "BARBEIRO", "ativo": True, "foto_url": None}
 
 
+def contar_horarios_futuros(cursor, usuario_logado, barbeiro_id):
+    """RN36 - para o aviso antes de inativar ("X horários serão cancelados")."""
+    exigir_admin(usuario_logado)
+    return {"id": barbeiro_id, "horarios_futuros": contar_futuros_do_barbeiro(cursor, barbeiro_id)}
+
+
 def alterar_situacao(conexao, cursor, usuario_logado, barbeiro_id, dados):
-    """RF13 - ativar ou inativar (RN12: nunca excluir, só inativar)."""
+    """RF13 - ativar ou inativar (RN12: nunca excluir, só inativar).
+
+    RN36 - ao inativar, os horários futuros dele (agendados e confirmados)
+    são cancelados na mesma transação, com o motivo "Inatividade do
+    barbeiro", e a resposta traz o link do WhatsApp para avisar cada cliente.
+    """
     exigir_admin(usuario_logado)
     ativo = (dados or {}).get("ativo")
     if not isinstance(ativo, bool):
@@ -179,7 +197,9 @@ def alterar_situacao(conexao, cursor, usuario_logado, barbeiro_id, dados):
         raise ErroNegocio("O barbeiro já está nessa situação.", 422)
 
     cursor.execute("UPDATE barbeiros SET ativo = %s WHERE id = %s", (int(ativo), barbeiro_id))
+    avisos = []
     if not ativo:
         encerrar_sessoes_do_barbeiro(cursor, barbeiro_id)   # RN19 - sai na hora
+        avisos = cancelar_futuros_do_barbeiro(cursor, barbeiro_id, MOTIVO_INATIVIDADE)  # RN36
     conexao.commit()
-    return {"id": barbeiro_id, "ativo": ativo}
+    return {"id": barbeiro_id, "ativo": ativo, "cancelados": avisos}

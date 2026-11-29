@@ -7,7 +7,7 @@ sem banco, para poder ser testada em tests/test_agenda.py.
 from datetime import datetime, time, timedelta
 
 import config
-from services.validacoes import STATUS_ATIVOS, dia_semana_banco
+from services.validacoes import STATUS_OCUPAM_HORARIO, dia_semana_banco
 
 
 def converter_hora_mysql(valor):
@@ -109,16 +109,17 @@ def buscar_periodos_trabalho(cursor, barbeiro_id, data_agendamento):
 
 
 def buscar_ocupacoes(cursor, barbeiro_id, inicio_janela, fim_janela, ignorar_id=None):
-    """Agendamentos ativos (RN04) e bloqueios (RN05) que tocam a janela."""
+    """Agendamentos que ocupam o horário (RN04, RN34) e bloqueios (RN05)
+    que tocam a janela. Cancelados não ocupam."""
     cursor.execute(
         f"""
         SELECT inicio, fim FROM agendamentos
         WHERE barbeiro_id = %s
-          AND status IN ({",".join(["%s"] * len(STATUS_ATIVOS))})
+          AND status IN ({",".join(["%s"] * len(STATUS_OCUPAM_HORARIO))})
           AND inicio < %s AND fim > %s
           AND id <> %s
         """,
-        (barbeiro_id, *STATUS_ATIVOS, fim_janela, inicio_janela, ignorar_id or 0),
+        (barbeiro_id, *STATUS_OCUPAM_HORARIO, fim_janela, inicio_janela, ignorar_id or 0),
     )
     agendamentos = [(linha["inicio"], linha["fim"]) for linha in cursor.fetchall()]
 

@@ -26,6 +26,9 @@ from services.validacoes import (
 # RN29 - só entram na contagem atendimentos que aconteceram (ou vão acontecer)
 STATUS_CONTADOS = ("CONFIRMADO", "CONCLUIDO")
 
+# RF19 - de onde veio o atendimento
+ORIGENS = {"SITE": "Agendado pelo site", "BALCAO": "Balcão (sem agendamento)"}
+
 
 def ler_filtro_pagamento(valor):
     """Filtro opcional: uma forma de pagamento, ou "NAO_INFORMADO"
@@ -55,6 +58,10 @@ def montar_totais(atendimentos, servicos_catalogo):
         for codigo, nome in FORMAS_PAGAMENTO.items()
     )
     por_barbeiro = {}
+    por_origem = OrderedDict(
+        (codigo, {"origem": codigo, "nome": nome, "quantidade": 0, "valor_centavos": 0})
+        for codigo, nome in ORIGENS.items()
+    )
     contados = cancelados = nao_confirmados = 0
     faturamento = 0
 
@@ -91,6 +98,10 @@ def montar_totais(atendimentos, servicos_catalogo):
         linha["quantidade"] += 1
         linha["valor_centavos"] += item["total_centavos"]
 
+        linha = por_origem[item.get("origem") or "SITE"]
+        linha["quantidade"] += 1
+        linha["valor_centavos"] += item["total_centavos"]
+
     # "Não informado" só aparece se existir
     pagamentos = [
         linha for codigo, linha in por_pagamento.items()
@@ -106,6 +117,7 @@ def montar_totais(atendimentos, servicos_catalogo):
         "por_barbeiro": sorted(
             por_barbeiro.values(), key=lambda linha: (-linha["quantidade"], linha["barbeiro"])
         ),
+        "por_origem": list(por_origem.values()),
     }
 
 
@@ -142,7 +154,7 @@ def gerar_relatorio(cursor, usuario, parametros):
 
     cursor.execute(
         f"""
-        SELECT a.id, a.inicio, a.status, a.forma_pagamento,
+        SELECT a.id, a.inicio, a.status, a.forma_pagamento, a.origem, a.motivo_cancelamento,
                b.nome AS barbeiro, c.nome AS cliente,
                ags.servico_id, s.nome AS servico, ags.preco_centavos
         FROM agendamentos a
@@ -170,6 +182,8 @@ def gerar_relatorio(cursor, usuario, parametros):
                 "cliente": linha["cliente"],
                 "forma_pagamento": linha["forma_pagamento"],
                 "forma_pagamento_nome": nome_forma_pagamento(linha["forma_pagamento"]),
+                "origem": linha["origem"],
+                "motivo_cancelamento": linha["motivo_cancelamento"],
                 "itens": [],
                 "total_centavos": 0,
             }

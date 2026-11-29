@@ -9,7 +9,7 @@
 | Perfis de acesso com permissões bloqueadas no servidor | ✅ Cliente, barbeiro e administrador (`services/permissoes.py`); sessão encerrada ao sair da página e após 15 min sem uso (`services/sessoes.py`); 5 senhas erradas bloqueiam por 15 min (RN32) |
 | Pelo menos 4 tabelas, 3 relacionadas | ✅ 8 tabelas, 7 relacionamentos (`database/schema.sql`) |
 | Jornadas e fluxos documentados | ✅ 3 jornadas e 2 fluxogramas no planejamento |
-| Telas desenhadas e identificadas | ⬜ Desenhar T01–T07 no Miro (pode usar prints das telas prontas como base) |
+| Telas desenhadas e identificadas | ✅ Protótipo das telas no Miro + prints do sistema pronto (T01 Agendamento, T04 Painel do administrador, T07 Relatório) |
 | Python + MySQL/MariaDB | ✅ Flask + MySQL |
 | Regras implementadas e testadas | ✅ `python -m pytest` (106 testes) |
 | Sei explicar todas as funções | ⬜ Revisar `services/` e `routes/` com o planejamento aberto |

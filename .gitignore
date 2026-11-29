@@ -1,0 +1,22 @@
+# Credenciais e configuração local - nunca versionar
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Logs e sistema
+logs/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Fotos enviadas pelo painel (ficam só no servidor)
+uploads/

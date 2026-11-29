@@ -2,7 +2,7 @@
 
 | Item | Situação neste projeto |
 |---|---|
-| Miro completo e atualizado | ✅ Atualizado em 29/11/2026: notas verdes "Atualizações após a aprovação" com RF16–RF18, RN28–RN32, permissões novas, Jornada 4, telas T07/T04/T01, banco, validações e escopo |
+| Miro completo e atualizado | ⬜ O quadro ainda mostra a primeira versão aprovada: as notas verdes cobrem só a versão 5 (RF16–RF18, RN28–RN32). Falta levar para o Miro as mudanças das versões 2 a 4 (perfis com login por barbeiro, WhatsApp sem Twilio, RF13–RF15, RN17–RN27, telas T05/T06) e preencher a nota "11. Uso de IA" |
 | Planejamento apresentado e aprovado | ⬜ Apresentação 1 |
 | Pelo menos 8 requisitos funcionais | ✅ RF01–RF18 |
 | Pelo menos 10 regras de negócio específicas | ✅ RN01–RN32, implementadas e testadas |

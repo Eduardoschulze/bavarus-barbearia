@@ -170,4 +170,4 @@ Todo erro volta como `{"erro": "mensagem"}`, com o código HTTP correspondente (
 - [Registro do uso de IA](docs/registro-uso-ia.md)
 - [Publicação na AlwaysData](docs/publicacao-alwaysdata.md)
 - [Checklist de entrega](docs/checklist-entrega.md)
-- [Exportação do Miro](docs/miro/) (imagem e PDF do quadro)
+- [Planejamento no Miro](docs/miro/LEIAME.md) (link do quadro)

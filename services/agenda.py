@@ -1,0 +1,145 @@
+"""Cálculo de horários livres, expediente, bloqueios e conflitos.
+
+A parte de cálculo (calcular_horarios_livres, esta_no_expediente) é pura,
+sem banco, para poder ser testada em tests/test_agenda.py.
+"""
+
+from datetime import datetime, time, timedelta
+
+import config
+from services.validacoes import STATUS_ATIVOS, dia_semana_banco
+
+
+def converter_hora_mysql(valor):
+    """O mysql-connector devolve colunas TIME como timedelta; converte para time."""
+    if isinstance(valor, timedelta):
+        segundos = int(valor.total_seconds()) % 86400
+        return time(segundos // 3600, (segundos % 3600) // 60, segundos % 60)
+    return valor
+
+
+def _sobrepoe(inicio_a, fim_a, inicio_b, fim_b):
+    """Dois intervalos se sobrepõem quando um começa antes do outro terminar."""
+    return inicio_a < fim_b and fim_a > inicio_b
+
+
+# ----------------------------------------------------------------------
+# Funções puras (sem banco)
+# ----------------------------------------------------------------------
+
+def esta_no_expediente(inicio, fim, periodos):
+    """RN03 - o atendimento inteiro precisa caber em um período de trabalho.
+
+    `periodos` é uma lista de (datetime_inicio, datetime_fim).
+    """
+    return any(inicio >= p_inicio and fim <= p_fim for p_inicio, p_fim in periodos)
+
+
+def calcular_horarios_livres(periodos, ocupados, duracao_minutos, agora, passo=None):
+    """Gera os horários em que o atendimento cabe sem conflito.
+
+    periodos  -> expediente do barbeiro no dia: [(inicio, fim), ...]
+    ocupados  -> agendamentos ativos e bloqueios: [(inicio, fim), ...]
+    agora     -> horários que já passaram não são oferecidos (RN01)
+    """
+    passo = timedelta(minutes=passo or config.INTERVALO_GRADE_MINUTOS)
+    duracao = timedelta(minutes=duracao_minutos)
+    livres = []
+
+    for p_inicio, p_fim in periodos:
+        atual = p_inicio
+        while atual + duracao <= p_fim:
+            fim = atual + duracao
+            if atual > agora and not any(
+                _sobrepoe(atual, fim, o_inicio, o_fim) for o_inicio, o_fim in ocupados
+            ):
+                livres.append({"inicio": atual.strftime("%H:%M"), "fim": fim.strftime("%H:%M")})
+            atual += passo
+
+    return livres
+
+
+def juntar_horarios_livres(listas_de_horarios):
+    """RF14 - "Sem preferência": junta os horários livres de vários barbeiros.
+
+    Um horário aparece uma vez só, mesmo que mais de um barbeiro esteja
+    livre nele. Quem vai atender é decidido na hora de gravar (RN23).
+    """
+    unicos = {}
+    for horarios in listas_de_horarios:
+        for horario in horarios:
+            unicos.setdefault(horario["inicio"], horario)
+    return [unicos[inicio] for inicio in sorted(unicos)]
+
+
+def escolher_barbeiro_sem_preferencia(candidatos):
+    """RN23 - entre os barbeiros LIVRES no horário, fica o que tem menos
+    atendimentos ativos no dia (divide o trabalho); empate: ordem alfabética.
+
+    `candidatos`: [{"id", "nome", "livre": bool, "atendimentos_no_dia": int}]
+    Devolve o candidato escolhido ou None se ninguém estiver livre.
+    """
+    livres = [c for c in candidatos if c["livre"]]
+    if not livres:
+        return None
+    return min(livres, key=lambda c: (c["atendimentos_no_dia"], c["nome"].lower()))
+
+
+# ----------------------------------------------------------------------
+# Consultas ao banco
+# ----------------------------------------------------------------------
+
+def buscar_periodos_trabalho(cursor, barbeiro_id, data_agendamento):
+    cursor.execute(
+        """
+        SELECT hora_inicio, hora_fim
+        FROM horarios_trabalho
+        WHERE barbeiro_id = %s AND dia_semana = %s AND ativo = 1
+        ORDER BY hora_inicio
+        """,
+        (barbeiro_id, dia_semana_banco(data_agendamento)),
+    )
+    return [
+        (
+            datetime.combine(data_agendamento, converter_hora_mysql(linha["hora_inicio"])),
+            datetime.combine(data_agendamento, converter_hora_mysql(linha["hora_fim"])),
+        )
+        for linha in cursor.fetchall()
+    ]
+
+
+def buscar_ocupacoes(cursor, barbeiro_id, inicio_janela, fim_janela, ignorar_id=None):
+    """Agendamentos ativos (RN04) e bloqueios (RN05) que tocam a janela."""
+    cursor.execute(
+        f"""
+        SELECT inicio, fim FROM agendamentos
+        WHERE barbeiro_id = %s
+          AND status IN ({",".join(["%s"] * len(STATUS_ATIVOS))})
+          AND inicio < %s AND fim > %s
+          AND id <> %s
+        """,
+        (barbeiro_id, *STATUS_ATIVOS, fim_janela, inicio_janela, ignorar_id or 0),
+    )
+    agendamentos = [(linha["inicio"], linha["fim"]) for linha in cursor.fetchall()]
+
+    cursor.execute(
+        """
+        SELECT inicio, fim FROM bloqueios_agenda
+        WHERE (barbeiro_id = %s OR barbeiro_id IS NULL)
+          AND inicio < %s AND fim > %s
+        """,
+        (barbeiro_id, fim_janela, inicio_janela),
+    )
+    bloqueios = [(linha["inicio"], linha["fim"]) for linha in cursor.fetchall()]
+    return agendamentos, bloqueios
+
+
+def gerar_horarios_disponiveis(cursor, barbeiro_id, data_agendamento, duracao_minutos, agora):
+    periodos = buscar_periodos_trabalho(cursor, barbeiro_id, data_agendamento)
+    if not periodos:
+        return []
+    inicio_dia = datetime.combine(data_agendamento, time.min)
+    agendamentos, bloqueios = buscar_ocupacoes(
+        cursor, barbeiro_id, inicio_dia, inicio_dia + timedelta(days=1)
+    )
+    return calcular_horarios_livres(periodos, agendamentos + bloqueios, duracao_minutos, agora)

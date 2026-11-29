@@ -29,6 +29,7 @@ MIGRACOES = [
     ("migracao-sessoes.sql", "SHOW TABLES LIKE 'sessoes'"),
     ("migracao-pagamento.sql", "SHOW COLUMNS FROM agendamentos LIKE 'forma_pagamento'"),
     ("migracao-login.sql", "SHOW COLUMNS FROM barbeiros LIKE 'tentativas_login'"),
+    ("migracao-balcao.sql", "SHOW COLUMNS FROM agendamentos LIKE 'origem'"),
 ]
 
 

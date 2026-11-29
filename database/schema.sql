@@ -50,7 +50,7 @@ CREATE TABLE servicos (
 CREATE TABLE clientes (
     id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nome       VARCHAR(100) NOT NULL,
-    telefone   VARCHAR(11)  NOT NULL,
+    telefone   VARCHAR(11)  NULL,          -- opcional só no atendimento de balcão (RN33)
     criado_em  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_clientes_telefone UNIQUE (telefone)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -104,6 +104,8 @@ CREATE TABLE agendamentos (
     status       ENUM('AGENDADO', 'CONFIRMADO', 'CANCELADO', 'CONCLUIDO')
                  NOT NULL DEFAULT 'AGENDADO',
     forma_pagamento ENUM('PIX', 'DINHEIRO', 'DEBITO', 'CREDITO') NULL,
+    origem       ENUM('SITE', 'BALCAO') NOT NULL DEFAULT 'SITE',   -- RF19: SITE = agendado pelo cliente, BALCAO = registrado no painel
+    motivo_cancelamento VARCHAR(150) NULL,                         -- RN35: obrigatório ao cancelar
     criado_em    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_agendamentos_cliente FOREIGN KEY (cliente_id)
         REFERENCES clientes (id) ON DELETE RESTRICT,

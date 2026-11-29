@@ -1,39 +1,37 @@
 # Publicação na AlwaysData (Etapa 3)
 
-> Só publique a versão final depois da homologação da Etapa 2 pelo professor.
+> Homologação (Apresentação 2) feita em 26/11/2026; ajustes pedidos já incluídos na versão 5.
 
-## 1. Banco de dados
+## 1. Banco de dados (no painel da AlwaysData)
 
-1. No painel da AlwaysData, crie um banco **MySQL** e um usuário com acesso a ele.
-2. Anote host, usuário, senha e nome do banco: eles vão para as variáveis de ambiente.
-3. Abra o phpMyAdmin (ou conecte por SSH) e execute, nesta ordem:
-   - `database/schema.sql`
-   - `database/seed.sql` (depois de ajustar os serviços e preços reais)
-4. Se o banco já existia de uma versão anterior, não rode o `schema.sql` de novo:
-   rode só as migrações que faltam (`migracao-fotos.sql` para a versão 2,
-   `migracao-sessoes.sql` para a versão 3, `migracao-pagamento.sql` e depois
-   `migracao-login.sql` para a versão 4).
+1. Em **Bancos de dados > MySQL**, crie um banco (ex.: `SEU_USUARIO_bavarus`)
+   e um usuário com acesso a ele.
+2. Anote host (`mysql-SEU_USUARIO.alwaysdata.net`), usuário, senha e nome do banco.
+   As tabelas são criadas no passo 2, pelo `configurar_banco.py` (não precisa do phpMyAdmin).
 
-## 2. Arquivos e dependências
+## 2. Arquivos, dependências e tabelas (pelo SSH)
 
-Acesse por SSH e clone o repositório:
+Em **Acesso remoto > SSH**, ative o acesso e entre pelo terminal (ou pelo
+"SSH pelo navegador" do painel):
 
 ```bash
-git clone https://github.com/SEU_USUARIO/SEU_REPOSITORIO.git ~/bavarus
+git clone https://github.com/Eduardoschulze/bavarus-barbearia.git ~/bavarus
 cd ~/bavarus
 python -m venv venv
 source venv/bin/activate
 python -m pip install -r requirements.txt
+cp .env.example .env
+nano .env        # preencha DB_HOST, DB_USER, DB_PASSWORD, DB_NAME e FLASK_SECRET_KEY
+python configurar_banco.py   # cria as 8 tabelas e os serviços
+python criar_admin.py        # cria o dono (administrador)
 ```
 
-Crie o administrador (o dono) no banco de produção. As variáveis do banco
-precisam estar disponíveis no terminal (crie um `.env` só no servidor, que não vai para o GitHub):
+O `.env` fica só no servidor (está no `.gitignore`). Na AlwaysData, use sempre
+`python` (e não `python3`). Para gerar a `FLASK_SECRET_KEY`:
+`python -c "import secrets; print(secrets.token_hex(32))"`.
 
-```bash
-python criar_admin.py
-```
-
-Na AlwaysData, use sempre `python` (e não `python3`).
+Antes de rodar o `configurar_banco.py`, confira em `database/seed.sql` se os
+serviços, preços e durações são os reais da barbearia.
 
 **Fotos dos barbeiros:** ficam em `~/bavarus/uploads/barbeiros/` (a pasta é criada
 na primeira foto enviada pelo painel). Ela não vai para o GitHub, então um

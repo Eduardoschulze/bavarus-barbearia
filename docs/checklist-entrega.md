@@ -3,7 +3,7 @@
 | Item | Situação neste projeto |
 |---|---|
 | Miro completo e atualizado | ✅ Quadro atualizado em 29/11/2026 com as versões 1 a 5: notas amarelas reescritas para a versão atual (RF01–RF18, RN01–RN32, perfis, escopo, erros, Uso de IA) e notas verdes com o histórico das versões 2 a 5. Link público só para visualização: https://miro.com/app/board/uXjVH0Nhr3Q=/ |
-| Planejamento apresentado e aprovado | ⬜ Apresentação 1 |
+| Planejamento apresentado e aprovado | ✅ Apresentação 1 (Miro aprovado) |
 | Pelo menos 8 requisitos funcionais | ✅ RF01–RF18 |
 | Pelo menos 10 regras de negócio específicas | ✅ RN01–RN32, implementadas e testadas |
 | Perfis de acesso com permissões bloqueadas no servidor | ✅ Cliente, barbeiro e administrador (`services/permissoes.py`); sessão encerrada ao sair da página e após 15 min sem uso (`services/sessoes.py`); 5 senhas erradas bloqueiam por 15 min (RN32) |
@@ -15,10 +15,10 @@
 | Sei explicar todas as funções | ⬜ Revisar `services/` e `routes/` com o planejamento aberto |
 | Sei explicar o que a aplicação não faz | ✅ Seção 13 do planejamento |
 | Todos os arquivos-fonte no GitHub | ✅ https://github.com/Eduardoschulze/bavarus-barbearia (repositório novo, separado do `barbearia`) |
-| Commits mostram a evolução | ⬜ Fazer commits pequenos, um por mudança |
-| Nenhuma senha/chave no GitHub | ⬜ Conferir que o `.env` não foi adicionado; trocar as chaves que já vazaram no repositório antigo |
-| Uso de IA registrado | ✅ `docs/registro-uso-ia.md` (linhas 1–6) e seção 15 do planejamento — revisar antes da apresentação |
-| Homologada antes da publicação | ⬜ Apresentação 2 |
-| Publicada e funcionando na AlwaysData | ⬜ `docs/publicacao-alwaysdata.md` |
-| README e versão final no GitHub | ⬜ Colocar os links no README |
-| Links do Miro, GitHub e AlwaysData entregues | ⬜ |
+| Commits mostram a evolução | ✅ Commits em etapas no repositório novo (estrutura → banco → regras → rotas → telas → documentação → ajustes) |
+| Nenhuma senha/chave no GitHub | ✅ Só o `.env.example` (sem valores) está no repositório; o `.env` nunca foi enviado. Recomendado: trocar as chaves que vazaram no repositório antigo `barbearia` |
+| Uso de IA registrado | ✅ `docs/registro-uso-ia.md` (linhas 1–7, com a Decisão do aluno) e seção 15 do planejamento |
+| Homologada antes da publicação | ✅ Apresentação 2 em 26/11/2026; ajustes pedidos pelo professor feitos na versão 5 |
+| Publicada e funcionando na AlwaysData | ⬜ Próximo passo: `docs/publicacao-alwaysdata.md` |
+| README e versão final no GitHub | ✅ Versão final no GitHub; README já tem Miro e GitHub — falta só o link da AlwaysData |
+| Links do Miro, GitHub e AlwaysData entregues | ⬜ Depois da publicação |

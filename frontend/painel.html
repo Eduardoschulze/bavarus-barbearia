@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Painel | BAVARUS</title>
+    <link rel="stylesheet" href="/frontend/css/painel.css">
+</head>
+<body>
+    <header class="admin-topbar">
+        <a class="admin-brand" href="/">BAVARUS <span>PAINEL</span></a>
+        <div class="topbar-user" id="topo-usuario" hidden>
+            <span id="usuario-nome"></span>
+            <span id="usuario-perfil" class="badge"></span>
+            <button id="sair" class="button button-quiet button-small" type="button">Sair</button>
+        </div>
+    </header>
+
+    <main class="admin-main">
+        <!-- T03 - Login -->
+        <section id="login-card" class="login-card" aria-labelledby="login-title" hidden>
+            <p class="eyebrow">ÁREA RESTRITA</p>
+            <h1 id="login-title">Acesso da equipe</h1>
+            <p class="muted">Barbeiros e administrador entram com o próprio usuário.</p>
+            <form id="form-login">
+                <label for="login-usuario">Usuário</label>
+                <input id="login-usuario" name="usuario" autocomplete="username" required>
+                <label for="login-senha">Senha</label>
+                <input id="login-senha" name="senha" type="password" autocomplete="current-password" required>
+                <button class="button button-primary" type="submit">Entrar</button>
+            </form>
+            <p id="login-erro" class="notice" role="status" hidden></p>
+        </section>
+
+        <section id="painel" hidden>
+            <!-- O menu "Barbeiros" só aparece para o ADMIN, mas quem barra de verdade é o servidor (403). -->
+            <nav class="tabs" aria-label="Seções do painel">
+                <button class="tab active" type="button" data-aba="aba-agenda">Agenda</button>
+                <button class="tab" type="button" data-aba="aba-bloqueios">Bloqueios</button>
+                <button class="tab so-admin" type="button" data-aba="aba-relatorio" hidden>Relatório</button>
+                <button class="tab so-admin" type="button" data-aba="aba-barbeiros" hidden>Barbeiros</button>
+            </nav>
+
+            <p id="painel-mensagem" class="notice" role="status" hidden></p>
+
+            <!-- T04 - Agenda -->
+            <section id="aba-agenda" class="aba">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">AGENDA</p>
+                        <h1 id="titulo-agenda">Minha agenda</h1>
+                        <p class="muted">Confirme os clientes de amanhã: o WhatsApp abre com a mensagem pronta, é só enviar.</p>
+                    </div>
+                    <div class="filters">
+                        <!-- RF16 / RN28 - atalhos de período -->
+                        <div class="quick-dates" role="group" aria-label="Período da agenda">
+                            <button class="button button-quiet button-small" type="button" data-periodo="hoje">Hoje</button>
+                            <button class="button button-quiet button-small" type="button" data-periodo="amanha">Amanhã</button>
+                            <button class="button button-quiet button-small" type="button" data-periodo="semana">Esta semana</button>
+                            <button class="button button-quiet button-small" type="button" data-periodo="mes">Este mês</button>
+                            <button class="button button-quiet button-small" type="button" data-periodo="proximo_mes">Mês que vem</button>
+                        </div>
+                        <label class="date-filter" for="data-agenda">
+                            Data
+                            <input id="data-agenda" type="date">
+                        </label>
+                        <label class="date-filter so-admin" for="filtro-barbeiro" hidden>
+                            Barbeiro
+                            <select id="filtro-barbeiro"><option value="">Todos</option></select>
+                        </label>
+                    </div>
+                </div>
+                <p id="periodo-agenda" class="periodo-atual" aria-live="polite"></p>
+                <div id="resumo" class="summary-grid" aria-live="polite"></div>
+                <div id="lista-agendamentos" class="appointment-list"></div>
+            </section>
+
+            <!-- T06 - Bloqueios -->
+            <section id="aba-bloqueios" class="aba" hidden>
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">ALTERAR AGENDA</p>
+                        <h1>Bloquear horários</h1>
+                        <p class="muted">Folga, compromisso ou feriado: horários bloqueados não aparecem para o cliente.</p>
+                    </div>
+                </div>
+                <form id="form-bloqueio" class="form-grid">
+                    <label class="so-admin" hidden>Agenda
+                        <select id="bloqueio-barbeiro">
+                            <option value="">Barbearia inteira</option>
+                        </select>
+                    </label>
+                    <label>Data <input id="bloqueio-data" type="date" required></label>
+                    <label>Início <input id="bloqueio-inicio" type="time" required></label>
+                    <label>Fim <input id="bloqueio-fim" type="time" required></label>
+                    <label class="campo-largo">Motivo <input id="bloqueio-motivo" maxlength="150" required placeholder="Ex.: consulta médica"></label>
+                    <button class="button button-primary" type="submit">Bloquear</button>
+                </form>
+                <div id="lista-bloqueios" class="appointment-list"></div>
+            </section>
+
+            <!-- T07 - Relatório (só ADMIN) - RF17 -->
+            <section id="aba-relatorio" class="aba" hidden>
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">SOMENTE ADMINISTRADOR</p>
+                        <h1>Relatório</h1>
+                        <p class="muted">Escolha o período e veja tudo o que foi feito na barbearia ou por um barbeiro, com o total de cada serviço e de cada forma de pagamento.</p>
+                    </div>
+                </div>
+                <form id="form-relatorio" class="form-grid filtros-relatorio">
+                    <div class="quick-dates campo-inteiro" role="group" aria-label="Atalhos de período">
+                        <button class="button button-quiet button-small" type="button" data-rel-periodo="hoje">Hoje</button>
+                        <button class="button button-quiet button-small" type="button" data-rel-periodo="semana">Esta semana</button>
+                        <button class="button button-quiet button-small" type="button" data-rel-periodo="mes">Este mês</button>
+                        <button class="button button-quiet button-small" type="button" data-rel-periodo="mes_passado">Mês passado</button>
+                    </div>
+                    <label>De <input id="relatorio-de" type="date" required></label>
+                    <label>Até <input id="relatorio-ate" type="date" required></label>
+                    <label>Barbeiro
+                        <select id="relatorio-barbeiro"><option value="">Barbearia inteira</option></select>
+                    </label>
+                    <label>Forma de pagamento
+                        <select id="relatorio-pagamento">
+                            <option value="">Todas</option>
+                            <option value="PIX">Pix</option>
+                            <option value="DINHEIRO">Dinheiro</option>
+                            <option value="DEBITO">Cartão de débito</option>
+                            <option value="CREDITO">Cartão de crédito</option>
+                            <option value="NAO_INFORMADO">Não informado</option>
+                        </select>
+                    </label>
+                    <button class="button button-primary" type="submit">Gerar relatório</button>
+                </form>
+                <div id="resultado-relatorio" aria-live="polite"></div>
+            </section>
+
+            <!-- T05 - Barbeiros (só ADMIN) -->
+            <section id="aba-barbeiros" class="aba" hidden>
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">SOMENTE ADMINISTRADOR</p>
+                        <h1>Barbeiros</h1>
+                        <p class="muted">Cadastre a equipe e envie a foto de cada um (aparece para o cliente na hora de escolher). Cada barbeiro entra com o próprio usuário e vê só a própria agenda.</p>
+                    </div>
+                </div>
+                <form id="form-barbeiro" class="form-grid">
+                    <label>Nome <input id="barbeiro-nome" maxlength="100" required></label>
+                    <label>Usuário <input id="barbeiro-usuario" maxlength="30" required autocomplete="off" placeholder="ex.: joao.silva"></label>
+                    <label>Senha inicial <input id="barbeiro-senha" type="password" minlength="8" required autocomplete="new-password"></label>
+                    <button class="button button-primary" type="submit">Cadastrar</button>
+                </form>
+                <div id="lista-barbeiros" class="appointment-list"></div>
+            </section>
+        </section>
+    </main>
+
+    <!-- RN26 - aviso antes de sair sozinho por falta de uso -->
+    <div id="aviso-inatividade" class="aviso-fundo" hidden>
+        <div class="aviso-caixa" role="alertdialog" aria-modal="true"
+             aria-labelledby="aviso-titulo" aria-describedby="aviso-texto">
+            <p class="eyebrow">SEGURANÇA</p>
+            <h2 id="aviso-titulo">Você ainda está aí?</h2>
+            <p id="aviso-texto" class="muted">
+                Por segurança, o painel vai sair sozinho em
+                <strong id="aviso-segundos">60</strong> segundos.
+            </p>
+            <div class="aviso-botoes">
+                <button id="continuar-conectado" class="button button-primary" type="button">Continuar conectado</button>
+                <button id="sair-agora" class="button button-quiet" type="button">Sair agora</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/frontend/js/painel.js"></script>
+</body>
+</html>

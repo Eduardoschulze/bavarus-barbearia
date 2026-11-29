@@ -1,0 +1,311 @@
+:root {
+    color-scheme: dark;
+    --bg: #101010;
+    --surface: #191919;
+    --surface-soft: #202020;
+    --border: #343434;
+    --text: #f4f1ea;
+    --muted: #aaa49a;
+    --gold: #c9a45c;
+    --green: #38b47b;
+    --red: #dc6b63;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 50% -30%, #2c261b 0, var(--bg) 60%);
+    color: var(--text);
+    font: 16px/1.5 Inter, "Segoe UI", Arial, sans-serif;
+}
+
+button, input, select { font: inherit; }
+
+.admin-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px max(5vw, 20px);
+    border-bottom: 1px solid var(--border);
+    background: #111111e8;
+}
+
+.admin-brand {
+    color: var(--gold);
+    font-weight: 900;
+    letter-spacing: 3px;
+    text-decoration: none;
+}
+
+.admin-brand span {
+    margin-left: 12px;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 2px;
+}
+
+.admin-main { width: min(1120px, 92vw); margin: 48px auto; }
+
+.login-card {
+    width: min(440px, 100%);
+    margin: 9vh auto;
+    padding: 34px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow: 0 24px 70px #0008;
+}
+
+h1 { margin: 4px 0 8px; font-size: clamp(27px, 4vw, 38px); line-height: 1.15; }
+.eyebrow { margin: 0 0 7px; color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: 2px; }
+.muted { color: var(--muted); }
+
+form { display: grid; gap: 11px; margin-top: 25px; }
+label { color: var(--muted); font-size: 13px; font-weight: 650; }
+input, select {
+    min-height: 44px;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    outline: none;
+    background: #111;
+    color: var(--text);
+}
+input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px #c9a45c20; }
+
+.button {
+    min-height: 42px;
+    padding: 9px 15px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    color: #111;
+    font-weight: 750;
+    cursor: pointer;
+}
+.button-primary { margin-top: 5px; background: var(--gold); }
+.button-primary:hover { background: #dfbd78; }
+.button-quiet { border-color: var(--border); background: transparent; color: var(--text); }
+.button-quiet:hover { border-color: var(--gold); }
+.button-small { min-height: 34px; padding: 5px 10px; font-size: 13px; }
+
+.panel-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 26px; }
+.date-filter { display: grid; min-width: 190px; gap: 7px; }
+.summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 24px; }
+.summary-card { padding: 18px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); }
+.summary-card span { display: block; color: var(--muted); font-size: 13px; }
+.summary-card strong { display: block; margin-top: 6px; color: var(--gold); font-size: 25px; }
+.appointment-list { display: grid; gap: 11px; }
+.appointment-card {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 18px;
+    padding: 17px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--surface);
+}
+.appointment-time { color: var(--gold); font-size: 19px; font-weight: 850; }
+.appointment-details strong { display: block; }
+.appointment-details p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+.appointment-actions { display: flex; align-items: center; gap: 8px; }
+.appointment-actions select { min-height: 36px; padding: 5px 8px; font-size: 13px; }
+.notice { margin: 16px 0; color: var(--muted); }
+.notice.error { color: var(--red); }
+.empty-state { padding: 35px 20px; border: 1px dashed var(--border); border-radius: 13px; color: var(--muted); text-align: center; }
+
+[hidden] { display: none !important; }
+
+@media (max-width: 700px) {
+    .admin-main { margin: 28px auto; }
+    .panel-heading { align-items: stretch; flex-direction: column; }
+    .date-filter { min-width: 0; }
+    .summary-grid { grid-template-columns: 1fr; }
+    .summary-card { padding: 14px 16px; }
+    .appointment-card { grid-template-columns: 62px minmax(0, 1fr); gap: 12px; }
+    .appointment-actions { grid-column: 1 / -1; justify-content: end; }
+    .appointment-actions select { flex: 1; }
+    .login-card { padding: 25px; }
+}
+
+/* ---------- Painel por perfil ---------- */
+.topbar-user { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.badge {
+    padding: 2px 9px;
+    border: 1px solid var(--gold);
+    border-radius: 999px;
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+.tabs { display: flex; gap: 6px; margin-bottom: 28px; border-bottom: 1px solid var(--border); }
+.tab {
+    padding: 10px 16px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--muted);
+    font-weight: 700;
+    cursor: pointer;
+}
+.tab.active { border-bottom-color: var(--gold); color: var(--text); }
+.filters { display: flex; align-items: end; gap: 12px; flex-shrink: 0; }
+.quick-dates { display: flex; gap: 6px; }
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    align-items: end;
+    gap: 12px;
+    margin: 0 0 24px;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--surface);
+}
+.form-grid label { display: grid; gap: 6px; }
+.form-grid .campo-largo { grid-column: span 2; }
+.form-grid .button-primary { margin-top: 0; }
+.button-whatsapp { background: #25d366; color: #0b2e18; }
+.button-whatsapp:hover { background: #4be083; }
+.button-danger { border-color: #5a2a27; background: transparent; color: var(--red); }
+.button-danger:hover { border-color: var(--red); }
+a.button { display: inline-flex; align-items: center; text-decoration: none; }
+.status { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+.status-AGENDADO { background: #3a3220; color: var(--gold); }
+.status-CONFIRMADO { background: #173527; color: var(--green); }
+.status-CANCELADO { background: #3a1f1d; color: var(--red); }
+.status-CONCLUIDO { background: #262626; color: var(--muted); }
+.notice.success { color: var(--green); }
+.notice a { color: var(--gold); }
+.inativo { opacity: .55; }
+
+@media (max-width: 700px) {
+    .filters { width: 100%; flex-wrap: wrap; }
+    .form-grid .campo-largo { grid-column: auto; }
+    .topbar-user #usuario-nome { display: none; }
+}
+
+
+/* ---------- Foto do barbeiro (RF15) ---------- */
+.foto-barbeiro-painel {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 2px solid var(--gold);
+    border-radius: 50%;
+    background: var(--surface-soft);
+    color: var(--gold);
+    font-weight: 850;
+}
+.foto-barbeiro-painel img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+
+/* RN26 - aviso de inatividade */
+.aviso-fundo {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: #000b;
+}
+.aviso-fundo[hidden] { display: none; }
+.aviso-caixa {
+    width: min(420px, 100%);
+    padding: 28px;
+    border: 1px solid var(--gold);
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow: 0 24px 70px #000a;
+}
+.aviso-caixa h2 { margin: 4px 0 8px; }
+.aviso-caixa strong { color: var(--gold); }
+.aviso-botoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.aviso-botoes .button { margin-top: 0; }
+
+/* ---------- Agenda por período (RF16) ---------- */
+.quick-dates { flex-wrap: wrap; }
+.quick-dates .button.ativo { border-color: var(--gold); background: #c9a45c1f; color: var(--gold); }
+.periodo-atual { margin: -10px 0 16px; color: var(--gold); font-weight: 700; }
+.dia-agenda {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 18px 0 2px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+    font-size: 16px;
+}
+.dia-agenda:first-child { margin-top: 0; }
+.dia-agenda span { color: var(--muted); font-size: 13px; font-weight: 600; }
+.linha-pagamento { display: flex; align-items: center; gap: 8px; }
+.linha-pagamento label { font-size: 13px; }
+.linha-pagamento select { min-height: 32px; padding: 3px 8px; font-size: 13px; }
+
+/* ---------- Relatório (RF17) ---------- */
+.filtros-relatorio .campo-inteiro { grid-column: 1 / -1; }
+.relatorio-cabecalho {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    margin-bottom: 16px;
+}
+.relatorio-cabecalho strong { font-size: 18px; }
+.relatorio-cabecalho .button { margin-left: auto; }
+.titulo-relatorio { margin: 28px 0 12px; font-size: 19px; }
+.tabela-caixa { overflow-x: auto; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); }
+.tabela-relatorio { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tabela-relatorio th, .tabela-relatorio td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+.tabela-relatorio th { color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+.tabela-relatorio td:nth-child(5) { white-space: normal; min-width: 160px; }
+.tabela-relatorio tbody tr:last-child td { border-bottom: 0; }
+.tabela-relatorio .valor { text-align: right; }
+.tabela-relatorio .fora-da-soma td { color: var(--muted); }
+.totais-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.bloco-totais { padding: 18px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); }
+.bloco-totais h3 { margin: 0 0 10px; color: var(--gold); font-size: 13px; letter-spacing: 1px; text-transform: uppercase; }
+.bloco-totais dl { display: grid; gap: 6px; margin: 0; }
+.bloco-totais dl div { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: baseline; }
+.bloco-totais dt { font-weight: 700; }
+.bloco-totais dd { margin: 0; font-weight: 800; }
+.bloco-totais dd.valor { min-width: 92px; color: var(--muted); font-weight: 600; text-align: right; }
+.bloco-totais .zerado { opacity: .55; }
+.observacao-relatorio { margin-top: 14px; font-size: 13px; }
+
+/* Imprimir / salvar PDF: só o relatório, em fundo branco */
+@media print {
+    body { background: #fff; color: #111; }
+    .admin-topbar, .tabs, #form-relatorio, .nao-imprimir, #painel-mensagem,
+    #aba-relatorio .panel-heading .muted { display: none !important; }
+    .admin-main { width: 100%; margin: 0; }
+    .summary-card, .tabela-caixa, .bloco-totais { background: #fff; border-color: #bbb; }
+    .summary-card strong, .bloco-totais h3, .eyebrow { color: #111; }
+    .tabela-relatorio th, .tabela-relatorio td { border-color: #ccc; color: #111; }
+    .status { background: none !important; color: #111 !important; padding: 0; }
+    .muted, .bloco-totais dd.valor { color: #444; }
+}
+
+/* Agenda: com 5 atalhos, os filtros vão para uma linha própria abaixo do título */
+#aba-agenda .panel-heading { flex-direction: column; align-items: stretch; }
+#aba-agenda .filters { flex-wrap: wrap; align-items: end; }
+#aba-agenda .quick-dates { flex: 1 1 100%; }
+
+/* Com a aba Relatório, as 4 abas não cabem no celular: rolam para o lado */
+.tabs { overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex-shrink: 0; }
+@media (max-width: 700px) {
+    .tab { padding: 10px 11px; }
+    .relatorio-cabecalho .button { margin-left: 0; }
+}
+/* Campos dos formulários do painel nunca passam da largura da tela */
+.form-grid input, .form-grid select { width: 100%; min-width: 0; }

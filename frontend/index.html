@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta
+        name="description"
+        content="Agendamento online BAVARUS Barbeiros"
+    >
+
+    <title>BAVARUS Barbeiros | Agendamento</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap"
+    >
+
+    <link
+        rel="stylesheet"
+        href="/frontend/css/style.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="/frontend/css/entrada.css"
+    >
+</head>
+
+<body>
+
+    <!-- ==================================================
+         ENTRADA (T01) - fundo da barbearia, botão principal
+         e escolha do barbeiro (RF01, RF14)
+    ================================================== -->
+
+    <section id="entrada" class="entrada" aria-label="Agendamento BAVARUS">
+
+        <!-- Fundo: nome da barbearia gigante, listras e faixa do poste -->
+        <div class="entrada-fundo" aria-hidden="true">
+            <div class="entrada-listras"></div>
+            <div class="entrada-palavras">
+                <span class="entrada-palavra">BAVARUS</span>
+                <span class="entrada-palavra entrada-palavra-2">BARBEIROS</span>
+            </div>
+            <div class="entrada-vinheta"></div>
+            <div class="entrada-faixa"></div>
+        </div>
+
+        <header class="entrada-topo">
+            <div class="entrada-logo">
+                <span class="entrada-logo-nome">BAVARUS</span>
+                <span class="entrada-logo-sub">BARBEIROS</span>
+            </div>
+
+            <a class="link-painel" href="/painel">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+                <span>Área do barbeiro</span>
+            </a>
+        </header>
+
+        <div class="entrada-conteudo">
+
+            <!-- Estado 1: boas-vindas com o botão verde -->
+            <div id="entrada-inicio" class="entrada-inicio">
+
+                <span class="entrada-tag sobe">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M20 4 8.12 15.88"></path><path d="M14.47 14.48 20 20"></path><path d="M8.12 8.12 12 12"></path></svg>
+                    BEM-VINDO À BAVARUS
+                </span>
+
+                <h1 class="entrada-titulo sobe atraso-1">
+                    Seu próximo corte<br>
+                    <span>começa aqui.</span>
+                </h1>
+
+                <p class="entrada-texto sobe atraso-2">
+                    Escolha o barbeiro, o serviço e o horário. Pronto — é só aparecer.
+                </p>
+
+                <button type="button" id="btn-agendar-agora" class="btn-agendar-agora">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path><path d="m9 16 2 2 4-4"></path></svg>
+                    Agende seu horário agora
+                </button>
+
+                <ul class="entrada-garantias sobe atraso-3">
+                    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#35b779" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Sem cadastro</li>
+                    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#35b779" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Menos de 1 minuto</li>
+                    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#35b779" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Confirmação pelo WhatsApp</li>
+                </ul>
+            </div>
+
+            <!-- Estado 2: escolha do barbeiro (abre ao clicar no botão verde) -->
+            <section
+                id="painel-barbeiros"
+                class="painel-barbeiros"
+                aria-labelledby="titulo-escolha-barbeiro"
+                hidden
+            >
+                <div class="painel-topo">
+                    <button type="button" id="btn-voltar-inicio" class="btn-fantasma">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+                        Voltar
+                    </button>
+
+                    <ol class="etapas" aria-label="Etapas do agendamento">
+                        <li class="atual" aria-current="step">1 · Barbeiro</li>
+                        <li>2 · Serviço</li>
+                        <li>3 · Horário</li>
+                    </ol>
+                </div>
+
+                <div>
+                    <h2 id="titulo-escolha-barbeiro" class="painel-titulo" tabindex="-1">
+                        Com quem você quer cortar?
+                    </h2>
+                    <p class="painel-subtitulo">Toque no barbeiro para escolher.</p>
+                </div>
+
+                <div id="lista-barbeiros" class="grade-barbeiros">
+                    <div class="carregando">Carregando barbeiros...</div>
+                </div>
+
+                <div class="painel-rodape">
+                    <p id="texto-escolha" aria-live="polite">Nenhum barbeiro escolhido ainda.</p>
+
+                    <button type="button" id="btn-continuar" class="btn-continuar" disabled>
+                        Continuar
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Estado 3: faixa com o barbeiro escolhido (ou aviso de agendamento feito) -->
+            <div id="entrada-escolhido" class="entrada-escolhido" hidden>
+                <span id="escolhido-foto" class="foto-barbeiro" aria-hidden="true"></span>
+
+                <div class="escolhido-texto">
+                    <span id="escolhido-rotulo">Seu barbeiro</span>
+                    <strong id="escolhido-nome">-</strong>
+                </div>
+
+                <button type="button" id="btn-trocar-barbeiro" class="btn-fantasma">
+                    Trocar barbeiro
+                </button>
+            </div>
+
+        </div>
+    </section>
+
+
+    <!-- ==================================================
+         CONTEÚDO PRINCIPAL
+    ================================================== -->
+
+    <main class="container">
+
+        <!-- CONFIRMAÇÃO FINAL DO AGENDAMENTO -->
+
+        <section
+            id="confirmacao-final"
+            class="confirmacao-final"
+            aria-live="polite"
+            hidden
+        >
+            <div class="confirmacao-icone" aria-hidden="true">✓</div>
+            <p class="confirmacao-tag">AGENDAMENTO REALIZADO</p>
+            <h2>Seu horário está reservado!</h2>
+            <p class="confirmacao-intro">
+                Pronto. Guardamos seu horário na agenda da BAVARUS.
+                O barbeiro vai confirmar pelo WhatsApp no número que você informou.
+            </p>
+
+            <div class="confirmacao-detalhes">
+                <div>
+                    <span>Barbeiro</span>
+                    <strong id="confirmacao-barbeiro">-</strong>
+                </div>
+                <div>
+                    <span>Data</span>
+                    <strong id="confirmacao-data">-</strong>
+                </div>
+                <div>
+                    <span>Horário</span>
+                    <strong id="confirmacao-horario">-</strong>
+                </div>
+                <div>
+                    <span>Serviços</span>
+                    <strong id="confirmacao-servicos">-</strong>
+                </div>
+                <div>
+                    <span>Pagamento</span>
+                    <strong id="confirmacao-pagamento">-</strong>
+                </div>
+                <div class="confirmacao-total">
+                    <span>Total</span>
+                    <strong id="confirmacao-total">R$ 0,00</strong>
+                </div>
+            </div>
+
+            <p class="confirmacao-aviso">
+                Você já pode fechar esta página. Para marcar outro horário, use o botão "Agendar outro horário" acima.
+            </p>
+        </section>
+
+
+        <!-- ==================================================
+             ÁREA DE AGENDAMENTO
+        ================================================== -->
+
+        <section class="agendamento" hidden>
+
+            <!-- ==================================================
+                 SERVIÇOS
+            ================================================== -->
+
+            <div
+                id="secao-servicos"
+                class="etapa desabilitada"
+            >
+
+                <div class="titulo-secao">
+
+                    <span class="numero-secao">02</span>
+
+                    <div>
+                        <h2>Escolha os serviços</h2>
+
+                        <p>
+                            Você pode escolher de 1 a 4 serviços.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <div
+                    id="lista-servicos"
+                    class="lista-servicos"
+                >
+
+                    <div class="carregando">
+                        Carregando serviços...
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- ==================================================
+                 DATA
+            ================================================== -->
+
+            <div
+                id="secao-data"
+                class="etapa desabilitada"
+            >
+
+                <div class="titulo-secao">
+
+                    <span class="numero-secao">03</span>
+
+                    <div>
+                        <h2>Escolha a data</h2>
+
+                        <p>
+                            Selecione o dia do seu atendimento.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <div class="campo-data">
+
+                    <label for="data-agendamento">
+                        Data do atendimento
+                    </label>
+
+                    <input
+                        type="date"
+                        id="data-agendamento"
+                    >
+
+                    <small>
+                        Agendamentos com até 30 dias de antecedência.
+                    </small>
+
+                </div>
+
+            </div>
+
+
+            <!-- ==================================================
+                 HORÁRIOS
+            ================================================== -->
+
+            <div
+                id="secao-horarios"
+                class="etapa desabilitada"
+            >
+
+                <div class="titulo-secao">
+
+                    <span class="numero-secao">04</span>
+
+                    <div>
+                        <h2>Escolha o horário</h2>
+
+                        <p>
+                            Estes são os horários disponíveis
+                            para sua escolha.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <div
+                    id="lista-horarios"
+                    class="lista-horarios"
+                >
+
+                    <div class="mensagem-inicial">
+                        Selecione uma data para consultar
+                        os horários disponíveis.
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- ==================================================
+                 DADOS DO CLIENTE
+            ================================================== -->
+
+            <div
+                id="secao-cliente"
+                class="etapa desabilitada"
+            >
+
+                <div class="titulo-secao">
+
+                    <span class="numero-secao">05</span>
+
+                    <div>
+                        <h2>Seus dados e pagamento</h2>
+
+                        <p>
+                            Precisamos dessas informações
+                            para confirmar seu agendamento.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <div class="formulario">
+
+                    <div class="campo">
+
+                        <label for="nome-cliente">
+                            Nome completo
+                        </label>
+
+                        <input
+                            type="text"
+                            id="nome-cliente"
+                            placeholder="Ex.: Eduardo Schulze"
+                            autocomplete="name"
+                            minlength="3"
+                            maxlength="100"
+                        >
+
+                        <small>
+                            Informe seu nome completo.
+                        </small>
+
+                    </div>
+
+
+                    <div class="campo">
+
+                        <label for="telefone-cliente">
+                            Telefone / WhatsApp
+                        </label>
+
+                        <input
+                            type="tel"
+                            id="telefone-cliente"
+                            placeholder="Ex.: (49) 99999-9999"
+                            autocomplete="tel"
+                            maxlength="15"
+                        >
+
+                        <small>
+                            Usaremos seu telefone para identificar seu cadastro.
+                        </small>
+
+                    </div>
+
+
+                    <!-- RF18 - forma de pagamento (paga na barbearia) -->
+                    <fieldset class="campo campo-pagamento">
+
+                        <legend>
+                            Como você vai pagar?
+                        </legend>
+
+                        <div class="opcoes-pagamento" id="opcoes-pagamento">
+                            <label class="opcao-pagamento">
+                                <input type="radio" name="forma-pagamento" value="PIX">
+                                <span>Pix</span>
+                            </label>
+                            <label class="opcao-pagamento">
+                                <input type="radio" name="forma-pagamento" value="DINHEIRO">
+                                <span>Dinheiro</span>
+                            </label>
+                            <label class="opcao-pagamento">
+                                <input type="radio" name="forma-pagamento" value="DEBITO">
+                                <span>Cartão de débito</span>
+                            </label>
+                            <label class="opcao-pagamento">
+                                <input type="radio" name="forma-pagamento" value="CREDITO">
+                                <span>Cartão de crédito</span>
+                            </label>
+                        </div>
+
+                        <small>
+                            O pagamento é feito na barbearia, depois do atendimento.
+                        </small>
+
+                    </fieldset>
+
+                </div>
+
+            </div>
+
+
+            <!-- ==================================================
+                 RESUMO
+            ================================================== -->
+
+            <aside
+                id="resumo-agendamento"
+                class="resumo desabilitada"
+            >
+
+                <div class="resumo-cabecalho">
+
+                    <div>
+                        <span class="resumo-tag">
+                            RESUMO
+                        </span>
+
+                        <h2>
+                            Seu agendamento
+                        </h2>
+                    </div>
+
+                </div>
+
+
+                <div class="resumo-conteudo">
+
+                    <div class="resumo-item">
+
+                        <span class="resumo-label">
+                            Barbeiro
+                        </span>
+
+                        <strong id="resumo-barbeiro">
+                            -
+                        </strong>
+
+                    </div>
+
+
+                    <div class="resumo-item">
+
+                        <span class="resumo-label">
+                            Serviços
+                        </span>
+
+                        <div id="resumo-servicos">
+                            -
+                        </div>
+
+                    </div>
+
+
+                    <div class="resumo-item">
+
+                        <span class="resumo-label">
+                            Data
+                        </span>
+
+                        <strong id="resumo-data">
+                            -
+                        </strong>
+
+                    </div>
+
+
+                    <div class="resumo-item">
+
+                        <span class="resumo-label">
+                            Horário
+                        </span>
+
+                        <strong id="resumo-horario">
+                            -
+                        </strong>
+
+                    </div>
+
+
+                    <div class="resumo-item">
+
+                        <span class="resumo-label">
+                            Pagamento
+                        </span>
+
+                        <strong id="resumo-pagamento">
+                            -
+                        </strong>
+
+                    </div>
+
+
+                    <div class="resumo-item">
+
+                        <span class="resumo-label">
+                            Duração
+                        </span>
+
+                        <strong id="resumo-duracao">
+                            -
+                        </strong>
+
+                    </div>
+
+
+                    <div class="resumo-total">
+
+                        <span>
+                            Total
+                        </span>
+
+                        <strong id="resumo-total">
+                            R$ 0,00
+                        </strong>
+
+                    </div>
+
+                </div>
+
+
+                <!-- MENSAGEM DE ERRO -->
+
+                <div
+                    id="mensagem-erro"
+                    class="mensagem erro"
+                    hidden
+                >
+                </div>
+
+
+                <!-- MENSAGEM DE SUCESSO -->
+
+                <div
+                    id="mensagem-sucesso"
+                    class="mensagem sucesso"
+                    hidden
+                >
+                </div>
+
+
+                <!-- BOTÃO -->
+
+                <button
+                    type="button"
+                    id="btn-confirmar"
+                    class="btn-confirmar"
+                    disabled
+                >
+                    Confirmar agendamento
+                </button>
+
+
+                <p class="pagamento-info">
+                    💳 Pagamento realizado presencialmente
+                    na barbearia, na forma que você escolheu.
+                </p>
+
+            </aside>
+
+        </section>
+
+    </main>
+
+
+    <!-- ==================================================
+         RODAPÉ
+    ================================================== -->
+
+    <footer class="rodape">
+
+        <div class="logo logo-rodape">
+
+            <span class="logo-principal">
+                BAVARUS
+            </span>
+
+            <span class="logo-subtitulo">
+                BARBEIROS
+            </span>
+
+        </div>
+
+
+        <p>
+            Agendamento online • Atendimento presencial
+        </p>
+
+        <p class="copyright">
+            © 2026 BAVARUS Barbeiros
+        </p>
+
+    </footer>
+
+
+    <!-- ==================================================
+         JAVASCRIPT
+    ================================================== -->
+
+    <script src="/frontend/js/app.js"></script>
+
+</body>
+</html>

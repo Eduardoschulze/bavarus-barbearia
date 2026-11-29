@@ -1,0 +1,663 @@
+/* ==========================================================
+   BAVARUS BARBEIROS
+   TELA DE ENTRADA (T01) - fundo da barbearia, botão
+   "Agende seu horário agora" e escolha do barbeiro
+========================================================== */
+
+:root {
+    --verde-botao: #1a8a50;
+    --verde-botao-hover: #157a45;
+    --fonte-titulo: "Bebas Neue", Impact, "Arial Narrow", sans-serif;
+}
+
+
+/* ---------- Estrutura e estados ---------- */
+
+.entrada {
+    position: relative;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--fundo);
+    isolation: isolate;
+}
+
+/* Depois de escolher o barbeiro, a entrada vira uma faixa no topo */
+.entrada.compacta {
+    min-height: 0;
+}
+
+.entrada.compacta .entrada-palavras {
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+
+/* ---------- Fundo com a identidade da barbearia ---------- */
+
+.entrada-fundo {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.entrada-listras {
+    position: absolute;
+    inset: 0;
+    background-image: repeating-linear-gradient(
+        135deg,
+        rgba(201, 164, 92, 0.05) 0 18px,
+        transparent 18px 54px
+    );
+}
+
+.entrada-palavras {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    transform: translateY(-58%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2.5vw;
+}
+
+.entrada-palavra {
+    font-family: var(--fonte-titulo);
+    font-size: clamp(150px, 27vw, 420px);
+    line-height: 0.8;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    color: transparent;
+    -webkit-text-stroke: 2px rgba(201, 164, 92, 0.3);
+    animation: palavra-desliza 26s ease-in-out infinite alternate;
+}
+
+.entrada-palavra-2 {
+    font-size: clamp(64px, 11.5vw, 180px);
+    letter-spacing: 0.28em;
+    -webkit-text-stroke-width: 1.5px;
+    -webkit-text-stroke-color: rgba(201, 164, 92, 0.16);
+    animation-direction: alternate-reverse;
+}
+
+.entrada.compacta .entrada-palavra-2 {
+    display: none;
+}
+
+.entrada-vinheta {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+        ellipse at 50% 45%,
+        rgba(13, 13, 13, 0.15) 0%,
+        rgba(13, 13, 13, 0.75) 62%,
+        #0d0d0d 100%
+    );
+}
+
+/* Faixa nas cores do poste de barbearia */
+.entrada-faixa {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 6px;
+    background: repeating-linear-gradient(
+        90deg,
+        var(--dourado) 0 40px,
+        #f1f1f1 40px 56px,
+        #0d0d0d 56px 72px
+    );
+}
+
+
+/* ---------- Topo ---------- */
+
+.entrada-topo {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 28px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.entrada-logo {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+}
+
+.entrada-logo-nome {
+    font-family: var(--fonte-titulo);
+    font-size: 34px;
+    letter-spacing: 0.08em;
+    color: #ffffff;
+}
+
+.entrada-logo-sub {
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.42em;
+    color: var(--dourado);
+}
+
+.link-painel {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--texto-secundario);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.link-painel:hover {
+    color: #ffffff;
+}
+
+
+/* ---------- Conteúdo ---------- */
+
+.entrada-conteudo {
+    flex: 1;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 24px 72px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.entrada.compacta .entrada-conteudo {
+    padding-bottom: 34px;
+}
+
+.entrada-inicio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    text-align: center;
+}
+
+.entrada-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    border: 1px solid rgba(201, 164, 92, 0.45);
+    border-radius: 999px;
+    background: rgba(13, 13, 13, 0.6);
+    color: var(--dourado-claro);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+}
+
+.entrada-titulo {
+    font-family: var(--fonte-titulo);
+    font-weight: 400;
+    font-size: clamp(56px, 9vw, 120px);
+    line-height: 0.92;
+    letter-spacing: 0.01em;
+    color: #ffffff;
+}
+
+.entrada-titulo span {
+    color: var(--dourado);
+}
+
+.entrada-texto {
+    max-width: 520px;
+    color: #c8c8c8;
+    font-size: clamp(16px, 2vw, 19px);
+    line-height: 1.55;
+}
+
+.btn-agendar-agora {
+    width: 100%;
+    max-width: 460px;
+    min-height: 76px;
+    margin-top: 8px;
+    padding: 0 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    border: none;
+    border-radius: 16px;
+    background: var(--verde-botao);
+    color: #ffffff;
+    font: inherit;
+    font-size: clamp(19px, 2.4vw, 24px);
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.18s ease, background-color 0.18s ease;
+    animation:
+        sobe 0.9s 0.42s cubic-bezier(0.2, 0.75, 0.2, 1) both,
+        pulsa 2.4s 1.4s ease-out infinite;
+}
+
+.btn-agendar-agora:hover {
+    transform: translateY(-3px) scale(1.02);
+    background: var(--verde-botao-hover);
+}
+
+.entrada-garantias {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 24px;
+    color: var(--texto-secundario);
+    font-size: 14px;
+}
+
+.entrada-garantias li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Entrada em sequência dos textos */
+.sobe {
+    animation: sobe 0.9s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+}
+
+.atraso-1 { animation-delay: 0.12s; }
+.atraso-2 { animation-delay: 0.26s; }
+.atraso-3 { animation-delay: 0.58s; }
+
+
+/* ---------- Painel de barbeiros ---------- */
+
+.painel-barbeiros {
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: clamp(20px, 4vw, 40px);
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    border: 1px solid var(--borda);
+    border-radius: 24px;
+    background: rgba(18, 18, 18, 0.88);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+    animation: painel-sobe 0.55s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+}
+
+.painel-barbeiros[hidden],
+.entrada-inicio[hidden],
+.entrada-escolhido[hidden] {
+    display: none;
+}
+
+.painel-topo {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.btn-fantasma {
+    min-height: 44px;
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #3a3a3a;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--texto-secundario);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-fantasma:hover {
+    border-color: var(--texto-fraco);
+    color: #ffffff;
+}
+
+.etapas {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.etapas li {
+    padding: 6px 12px;
+    border: 1px solid #3a3a3a;
+    border-radius: 999px;
+    color: var(--texto-secundario);
+}
+
+.etapas li.atual {
+    border-color: var(--dourado);
+    background: var(--dourado);
+    color: #111111;
+}
+
+.painel-titulo {
+    font-family: var(--fonte-titulo);
+    font-weight: 400;
+    font-size: clamp(40px, 5vw, 56px);
+    line-height: 1;
+    color: #ffffff;
+}
+
+.painel-subtitulo {
+    margin-top: 6px;
+    color: var(--texto-secundario);
+}
+
+.grade-barbeiros {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+}
+
+.cartao-barbeiro {
+    position: relative;
+    min-height: 200px;
+    padding: 28px 16px 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    border: 2px solid var(--borda);
+    border-radius: 18px;
+    background: #161616;
+    color: var(--texto);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+    animation: sobe 0.6s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+}
+
+.cartao-barbeiro:nth-child(2) { animation-delay: 0.07s; }
+.cartao-barbeiro:nth-child(3) { animation-delay: 0.14s; }
+.cartao-barbeiro:nth-child(4) { animation-delay: 0.21s; }
+.cartao-barbeiro:nth-child(n + 5) { animation-delay: 0.28s; }
+
+.cartao-barbeiro:hover {
+    transform: translateY(-4px);
+    border-color: var(--dourado-escuro);
+}
+
+.cartao-barbeiro[aria-pressed="true"] {
+    border-color: var(--dourado);
+    background: #221c10;
+}
+
+.cartao-check {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 28px;
+    height: 28px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--dourado);
+    color: #111111;
+}
+
+.cartao-barbeiro[aria-pressed="true"] .cartao-check {
+    display: flex;
+}
+
+/* A "bolinha" com a foto (ou as iniciais) do barbeiro */
+.foto-barbeiro {
+    width: 96px;
+    height: 96px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 3px solid var(--dourado);
+    border-radius: 50%;
+    background: #202020;
+    box-shadow: 0 0 0 4px rgba(201, 164, 92, 0.15), 0 10px 24px rgba(0, 0, 0, 0.5);
+    color: var(--dourado-claro);
+    font-family: var(--fonte-titulo);
+    font-size: 38px;
+}
+
+.foto-barbeiro img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+    filter: grayscale(0.15) contrast(1.05);
+}
+
+.foto-barbeiro.qualquer {
+    border: 2px dashed var(--texto-fraco);
+    background: #161616;
+    box-shadow: none;
+    color: var(--dourado);
+}
+
+.cartao-nome {
+    display: block;
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.cartao-papel {
+    display: block;
+    margin-top: 4px;
+    color: var(--texto-secundario);
+    font-size: 14px;
+}
+
+.painel-rodape {
+    padding-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 16px;
+    border-top: 1px solid var(--borda);
+}
+
+.painel-rodape p {
+    flex: 1;
+    min-width: 200px;
+    color: var(--texto-secundario);
+    font-size: 15px;
+}
+
+.painel-rodape p strong {
+    color: var(--dourado-claro);
+}
+
+.btn-continuar {
+    min-height: 60px;
+    padding: 0 32px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    border: none;
+    border-radius: 14px;
+    background: var(--verde-botao);
+    color: #ffffff;
+    font: inherit;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.18s ease, background-color 0.18s ease;
+}
+
+.btn-continuar:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background: var(--verde-botao-hover);
+}
+
+.btn-continuar:disabled {
+    background: #252525;
+    color: #8a8a8a;
+    cursor: not-allowed;
+}
+
+
+/* ---------- Faixa do barbeiro escolhido (entrada compacta) ---------- */
+
+.entrada-escolhido {
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 16px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    border: 1px solid var(--borda);
+    border-radius: 20px;
+    background: rgba(18, 18, 18, 0.9);
+    animation: sobe 0.5s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+}
+
+.entrada-escolhido .foto-barbeiro {
+    width: 64px;
+    height: 64px;
+    font-size: 26px;
+}
+
+.escolhido-texto {
+    flex: 1;
+    min-width: 160px;
+}
+
+.escolhido-texto span {
+    display: block;
+    color: var(--texto-secundario);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.escolhido-texto strong {
+    display: block;
+    margin-top: 2px;
+    color: #ffffff;
+    font-size: 20px;
+}
+
+
+/* ---------- Foco visível (teclado) ---------- */
+
+.btn-agendar-agora:focus-visible,
+.btn-continuar:focus-visible,
+.btn-fantasma:focus-visible,
+.cartao-barbeiro:focus-visible,
+.link-painel:focus-visible {
+    outline: 3px solid var(--dourado-claro);
+    outline-offset: 4px;
+}
+
+
+/* ---------- Animações ---------- */
+
+@keyframes sobe {
+    from { opacity: 0; transform: translateY(28px); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes painel-sobe {
+    from { opacity: 0; transform: translateY(48px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes palavra-desliza {
+    from { transform: translateX(-3%); }
+    to { transform: translateX(3%); }
+}
+
+@keyframes pulsa {
+    0% { box-shadow: 0 0 0 0 rgba(26, 138, 80, 0.55), 0 18px 40px rgba(0, 0, 0, 0.45); }
+    70% { box-shadow: 0 0 0 22px rgba(26, 138, 80, 0), 0 18px 40px rgba(0, 0, 0, 0.45); }
+    100% { box-shadow: 0 0 0 0 rgba(26, 138, 80, 0), 0 18px 40px rgba(0, 0, 0, 0.45); }
+}
+
+
+/* ---------- Celular ---------- */
+
+@media (max-width: 640px) {
+    .entrada-topo {
+        padding: 20px 18px;
+    }
+
+    .entrada-logo-nome {
+        font-size: 28px;
+    }
+
+    .entrada-conteudo {
+        padding: 12px 16px 56px;
+    }
+
+    .entrada-palavra {
+        -webkit-text-stroke-width: 1.5px;
+    }
+
+    .etapas li:not(.atual) {
+        display: none;
+    }
+
+    .grade-barbeiros {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .cartao-barbeiro {
+        min-height: 180px;
+        padding: 24px 10px 18px;
+    }
+
+    .foto-barbeiro {
+        width: 84px;
+        height: 84px;
+    }
+
+    .cartao-nome {
+        font-size: 16px;
+    }
+
+    .btn-continuar {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+
+/* Quem pediu menos movimento no sistema não vê animações */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}

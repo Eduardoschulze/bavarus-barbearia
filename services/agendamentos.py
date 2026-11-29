@@ -2,8 +2,13 @@
 
 from datetime import datetime, time, timedelta
 
+import config
+
 from services.agenda import (
+    NOS_DIAS,
     buscar_ocupacoes,
+    descrever_dias,
+    dias_de_atendimento,
     buscar_periodos_trabalho,
     escolher_barbeiro_sem_preferencia,
     esta_no_expediente,
@@ -14,6 +19,7 @@ from services.erros import ErroNegocio
 from services.permissoes import exigir_dono_do_registro
 from services.validacoes import (
     SEM_PREFERENCIA,
+    dia_semana_banco,
     STATUS_ATIVOS,
     STATUS_OCUPAM_HORARIO,
     agora_local,
@@ -98,6 +104,36 @@ def consultar_disponibilidade(cursor, parametros):
     servicos = buscar_servicos_ativos(cursor, ids_servicos)
     duracao_total = sum(servico["duracao_minutos"] for servico in servicos)
     agora = agora_local()
+    resposta = {
+        "barbeiro_id": barbeiro_id,
+        "data": data_agendamento.isoformat(),
+        "duracao_total_minutos": duracao_total,
+        "aberto": True,
+        "aviso": None,
+        "horarios": [],
+    }
+
+    # RN37 - dia em que a barbearia (ou o barbeiro escolhido) não atende:
+    # a tela mostra o aviso e não mostra horários nem o resumo.
+    dia = dia_semana_banco(data_agendamento)
+    dias_barbearia = dias_de_atendimento(cursor)
+    if dia not in dias_barbearia:
+        resposta["aberto"] = False
+        resposta["aviso"] = (
+            f"A {config.NOME_EMPRESA} não abre {NOS_DIAS[dia]}. "
+            f"Atendemos de {descrever_dias(dias_barbearia)}: escolha outro dia."
+        )
+        return resposta
+    if barbeiro_id != SEM_PREFERENCIA:
+        barbeiro = buscar_barbeiro_ativo(cursor, barbeiro_id)
+        dias_barbeiro = dias_de_atendimento(cursor, barbeiro_id)
+        if dia not in dias_barbeiro:
+            resposta["aberto"] = False
+            resposta["aviso"] = (
+                f"{barbeiro['nome']} não atende {NOS_DIAS[dia]}. "
+                "Escolha outro dia ou outro barbeiro."
+            )
+            return resposta
 
     if barbeiro_id == SEM_PREFERENCIA:
         # RF14 - horários em que pelo menos um barbeiro está livre
@@ -108,16 +144,17 @@ def consultar_disponibilidade(cursor, parametros):
             for barbeiro in listar_ids_barbeiros_ativos(cursor)
         )
     else:
-        buscar_barbeiro_ativo(cursor, barbeiro_id)
         horarios = gerar_horarios_disponiveis(
             cursor, barbeiro_id, data_agendamento, duracao_total, agora
         )
-    return {
-        "barbeiro_id": barbeiro_id,
-        "data": data_agendamento.isoformat(),
-        "duracao_total_minutos": duracao_total,
-        "horarios": horarios,
-    }
+    resposta["horarios"] = horarios
+    if not horarios:
+        resposta["aviso"] = (
+            "Não há mais horários livres hoje. Escolha outro dia."
+            if data_agendamento == agora.date()
+            else "Não há horários livres nesta data. Escolha outro dia."
+        )
+    return resposta
 
 
 def _motivo_indisponivel(cursor, barbeiro_id, data_agendamento, inicio, fim):

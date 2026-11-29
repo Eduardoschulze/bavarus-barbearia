@@ -123,3 +123,22 @@ def test_relatorio_separa_site_e_balcao():
     assert origem["SITE"]["valor_centavos"] == 7000
     assert totais["faturamento_centavos"] == 14000
     assert totais["cancelados"] == 1
+
+
+# ---------------- RN37 - dias em que a barbearia abre ----------------
+
+from services.agenda import NOS_DIAS, descrever_dias  # noqa: E402
+
+
+def test_descreve_dias_seguidos_e_salteados():
+    assert descrever_dias([2, 3, 4, 5, 6]) == "terça a sábado"
+    assert descrever_dias([6, 2, 3, 4, 5, 2]) == "terça a sábado"
+    assert descrever_dias([2, 4, 6]) == "terça, quinta e sábado"
+    assert descrever_dias([5, 6]) == "sexta e sábado"
+    assert descrever_dias([6]) == "sábado"
+    assert descrever_dias([]) == ""
+
+
+def test_aviso_de_dia_fechado():
+    assert NOS_DIAS[7] == "aos domingos"
+    assert NOS_DIAS[1] == "às segundas"

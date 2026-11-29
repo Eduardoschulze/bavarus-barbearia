@@ -2,8 +2,9 @@
 
 from flask import Blueprint, jsonify, request
 
+import config
 from database.conexao import abrir_cursor
-from services import agendamentos
+from services import agenda, agendamentos
 from services.fotos import url_da_foto
 
 publico_bp = Blueprint("publico", __name__, url_prefix="/api")
@@ -43,6 +44,18 @@ def listar_servicos():
     for servico in servicos:
         servico["preco"] = servico["preco_centavos"] / 100
     return jsonify(servicos)
+
+
+@publico_bp.get("/funcionamento")
+def funcionamento():
+    """RN37 - dias em que a barbearia atende (texto da tela de data)."""
+    with abrir_cursor() as (_, cursor):
+        dias = agenda.dias_de_atendimento(cursor)
+    return jsonify({
+        "dias": dias,
+        "texto": agenda.descrever_dias(dias),
+        "dias_maximos_antecedencia": config.DIAS_MAXIMOS_ANTECEDENCIA,
+    })
 
 
 @publico_bp.get("/disponibilidade")

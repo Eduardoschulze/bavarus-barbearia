@@ -144,3 +144,44 @@ def gerar_horarios_disponiveis(cursor, barbeiro_id, data_agendamento, duracao_mi
         cursor, barbeiro_id, inicio_dia, inicio_dia + timedelta(days=1)
     )
     return calcular_horarios_livres(periodos, agendamentos + bloqueios, duracao_minutos, agora)
+
+
+# ----------------------------------------------------------------------
+# Dias de funcionamento (RN37) - para avisar "não abrimos neste dia"
+# ----------------------------------------------------------------------
+
+# Banco: segunda=1 ... domingo=7
+NOMES_DIAS = {1: "segunda", 2: "terça", 3: "quarta", 4: "quinta",
+              5: "sexta", 6: "sábado", 7: "domingo"}
+NOS_DIAS = {1: "às segundas", 2: "às terças", 3: "às quartas", 4: "às quintas",
+            5: "às sextas", 6: "aos sábados", 7: "aos domingos"}
+
+
+def dias_de_atendimento(cursor, barbeiro_id=None):
+    """Dias da semana (1 a 7) em que a barbearia (ou um barbeiro) atende:
+    os dias do expediente dos barbeiros ativos."""
+    sql = """
+        SELECT DISTINCT h.dia_semana
+        FROM horarios_trabalho h
+        JOIN barbeiros b ON b.id = h.barbeiro_id
+        WHERE h.ativo = 1 AND b.ativo = 1
+    """
+    parametros = []
+    if barbeiro_id:
+        sql += " AND b.id = %s"
+        parametros.append(barbeiro_id)
+    cursor.execute(sql + " ORDER BY h.dia_semana", parametros)
+    return [int(linha["dia_semana"]) for linha in cursor.fetchall()]
+
+
+def descrever_dias(dias):
+    """[2, 3, 4, 5, 6] -> "terça a sábado"; [2, 4, 6] -> "terça, quinta e sábado"."""
+    dias = sorted(set(dias))
+    if not dias:
+        return ""
+    if len(dias) == 1:
+        return NOMES_DIAS[dias[0]]
+    if len(dias) >= 3 and dias == list(range(dias[0], dias[-1] + 1)):
+        return f"{NOMES_DIAS[dias[0]]} a {NOMES_DIAS[dias[-1]]}"
+    nomes = [NOMES_DIAS[dia] for dia in dias]
+    return ", ".join(nomes[:-1]) + " e " + nomes[-1]

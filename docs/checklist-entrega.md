@@ -19,6 +19,6 @@
 | Nenhuma senha/chave no GitHub | ✅ Só o `.env.example` (sem valores) está no repositório; o `.env` nunca foi enviado. Recomendado: trocar as chaves que vazaram no repositório antigo `barbearia` |
 | Uso de IA registrado | ✅ `docs/registro-uso-ia.md` (linhas 1–7, com a Decisão do aluno) e seção 15 do planejamento |
 | Homologada antes da publicação | ✅ Apresentação 2 em 26/11/2026; ajustes pedidos pelo professor feitos na versão 5 |
-| Publicada e funcionando na AlwaysData | ⬜ Próximo passo: `docs/publicacao-alwaysdata.md` |
-| README e versão final no GitHub | ✅ Versão final no GitHub; README já tem Miro e GitHub — falta só o link da AlwaysData |
-| Links do Miro, GitHub e AlwaysData entregues | ⬜ Depois da publicação |
+| Publicada e funcionando na AlwaysData | ✅ Publicada em 29/11/2026: https://eduardoschulze.alwaysdata.net (banco `eduardoschulze_bavarus`, site Python WSGI). Testado: `/api/health` ok, barbeiros, serviços e horários vindos do banco, `/painel` e `/admin` abrem o login, rotas do painel sem login → 401 |
+| README e versão final no GitHub | ✅ README com os links do Miro, do GitHub e da AlwaysData |
+| Links do Miro, GitHub e AlwaysData entregues | ⬜ Entregar ao professor: Miro https://miro.com/app/board/uXjVH0Nhr3Q=/ · GitHub https://github.com/Eduardoschulze/bavarus-barbearia · Site https://eduardoschulze.alwaysdata.net |

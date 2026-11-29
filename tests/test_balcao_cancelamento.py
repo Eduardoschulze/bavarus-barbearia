@@ -142,3 +142,10 @@ def test_descreve_dias_seguidos_e_salteados():
 def test_aviso_de_dia_fechado():
     assert NOS_DIAS[7] == "aos domingos"
     assert NOS_DIAS[1] == "às segundas"
+
+
+def test_expediente_padrao_de_segunda_a_sabado():
+    import config
+    dias = sorted({dia for dia, _, _ in config.EXPEDIENTE_PADRAO})
+    assert dias == [1, 2, 3, 4, 5, 6]
+    assert descrever_dias(dias) == "segunda a sábado"

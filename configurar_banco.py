@@ -30,6 +30,12 @@ MIGRACOES = [
     ("migracao-pagamento.sql", "SHOW COLUMNS FROM agendamentos LIKE 'forma_pagamento'"),
     ("migracao-login.sql", "SHOW COLUMNS FROM barbeiros LIKE 'tentativas_login'"),
     ("migracao-balcao.sql", "SHOW COLUMNS FROM agendamentos LIKE 'origem'"),
+    # Banco sem nenhum barbeiro: não há o que copiar (a consulta só pula a migração)
+    ("migracao-segunda.sql",
+     "SELECT 1 FROM barbeiros b WHERE NOT EXISTS "
+     "(SELECT 1 FROM horarios_trabalho h WHERE h.barbeiro_id = b.id AND h.dia_semana = 1) "
+     "AND EXISTS (SELECT 1 FROM horarios_trabalho h WHERE h.barbeiro_id = b.id AND h.dia_semana = 2) "
+     "HAVING COUNT(*) = 0"),
 ]
 
 

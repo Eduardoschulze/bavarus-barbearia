@@ -90,7 +90,8 @@ Python 3 · Flask · MySQL/MariaDB (`mysql-connector-python`) · HTML, CSS e Jav
 │   ├── migracao-sessoes.sql   # só para quem já tinha o banco da versão 3
 │   ├── migracao-pagamento.sql # só para quem já tinha o banco da versão 4
 │   ├── migracao-login.sql     # só para quem já tinha o banco da versão 4 (depois do anterior)
-│   └── migracao-balcao.sql    # só para quem já tinha o banco da versão 5 (balcão e motivo do cancelamento)
+│   ├── migracao-balcao.sql    # só para quem já tinha o banco da versão 5 (balcão e motivo do cancelamento)
+│   └── migracao-segunda.sql   # expediente passa a ser de segunda a sábado (copia terça para segunda)
 ├── frontend/                  # index.html (cliente), painel.html (equipe), css, js
 ├── uploads/barbeiros/         # fotos enviadas pelo painel (criada sozinha, fora do Git)
 ├── tests/                     # testes automáticos (pytest)

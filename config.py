@@ -51,10 +51,10 @@ INTERVALO_GRADE_MINUTOS = 15  # passo entre horários oferecidos (09:00, 09:15, 
 TAMANHO_MINIMO_SENHA = 8  # RN18
 
 # Expediente criado automaticamente quando o dono cadastra um barbeiro.
-# dia_semana: 1 = segunda ... 7 = domingo. Terça a sábado, com almoço.
+# dia_semana: 1 = segunda ... 7 = domingo. Segunda a sábado, com almoço.
 EXPEDIENTE_PADRAO = [
     (dia, inicio, fim)
-    for dia in (2, 3, 4, 5, 6)
+    for dia in (1, 2, 3, 4, 5, 6)
     for inicio, fim in (("09:00", "12:00"), ("13:30", "19:00"))
 ]
 

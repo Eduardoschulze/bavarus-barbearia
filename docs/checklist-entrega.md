@@ -2,7 +2,7 @@
 
 | Item | Situação neste projeto |
 |---|---|
-| Miro completo e atualizado | ⬜ Montar a partir de `docs/planejamento.md` (perfis, RF01–RF18, RN01–RN32, 4 jornadas, 2 fluxos, telas T01–T07) |
+| Miro completo e atualizado | ✅ Atualizado em 29/11/2026: notas verdes "Atualizações após a aprovação" com RF16–RF18, RN28–RN32, permissões novas, Jornada 4, telas T07/T04/T01, banco, validações e escopo |
 | Planejamento apresentado e aprovado | ⬜ Apresentação 1 |
 | Pelo menos 8 requisitos funcionais | ✅ RF01–RF18 |
 | Pelo menos 10 regras de negócio específicas | ✅ RN01–RN32, implementadas e testadas |

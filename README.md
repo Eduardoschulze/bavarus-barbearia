@@ -7,7 +7,7 @@ Aplicação web para a BAVARUS Barbeiros, em Fraiburgo. O cliente escolhe barbei
 
 | Entrega | Link |
 |---|---|
-| Miro (planejamento) | _adicionar link_ |
+| Miro (planejamento) | https://miro.com/app/board/uXjVH0Nhr3Q=/ |
 | GitHub | https://github.com/Eduardoschulze/bavarus-barbearia |
 | Aplicação publicada (AlwaysData) | _adicionar link_ |
 

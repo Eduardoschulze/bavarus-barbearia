@@ -29,6 +29,8 @@ Acabar com os conflitos de horário e as trocas de mensagem para marcar atendime
 - **RF16:** agenda de um período: atalhos Hoje, Amanhã, Esta semana, Este mês e Mês que vem, com os atendimentos separados por dia.
 - **RF17:** relatório do administrador: período (ou Mês passado, Este mês...), barbearia inteira ou um barbeiro, filtro por forma de pagamento; lista tudo o que foi feito e, no final, o total de cada serviço (Corte = 56, Barba = 85...), de cada forma de pagamento e de cada barbeiro. Pode ser impresso ou salvo em PDF.
 - **RF18:** o cliente escolhe a forma de pagamento ao agendar (Pix, dinheiro, débito ou crédito — paga na barbearia); o barbeiro pode corrigir no painel.
+- **RF19:** atendimento de balcão — quem chegou sem agendar é registrado no painel (nome, serviços, forma de pagamento e hora); entra na agenda como concluído, ocupa o horário e conta no relatório.
+- **RF20:** cancelar pede o motivo e abre o WhatsApp com o aviso pronto para o cliente; inativar um barbeiro cancela os horários futuros dele e mostra a lista de clientes para avisar.
 
 ### Tela de entrada
 
@@ -45,11 +47,12 @@ Ao abrir o site, o cliente vê o nome BAVARUS no fundo e um botão verde grande 
 | Cadastrar / inativar barbeiros | ❌ | ❌ | ✅ |
 | Enviar / remover foto de barbeiro | ❌ | ❌ | ✅ |
 | Corrigir a forma de pagamento | ❌ | só os próprios | todos |
+| Registrar atendimento de balcão | ❌ | só na própria agenda | em qualquer agenda |
 | Ver o relatório | ❌ | ❌ | ✅ |
 
 As permissões são verificadas no servidor (`services/permissoes.py`): chamar uma rota sem permissão devolve 401 ou 403.
 
-As 32 regras de negócio, jornadas, fluxos, telas e o modelo do banco estão em [`docs/planejamento.md`](docs/planejamento.md).
+As 36 regras de negócio, jornadas, fluxos, telas e o modelo do banco estão em [`docs/planejamento.md`](docs/planejamento.md).
 
 ## Tecnologias
 
@@ -86,7 +89,8 @@ Python 3 · Flask · MySQL/MariaDB (`mysql-connector-python`) · HTML, CSS e Jav
 │   ├── migracao-fotos.sql     # só para quem já tinha o banco da versão 2
 │   ├── migracao-sessoes.sql   # só para quem já tinha o banco da versão 3
 │   ├── migracao-pagamento.sql # só para quem já tinha o banco da versão 4
-│   └── migracao-login.sql     # só para quem já tinha o banco da versão 4 (depois do anterior)
+│   ├── migracao-login.sql     # só para quem já tinha o banco da versão 4 (depois do anterior)
+│   └── migracao-balcao.sql    # só para quem já tinha o banco da versão 5 (balcão e motivo do cancelamento)
 ├── frontend/                  # index.html (cliente), painel.html (equipe), css, js
 ├── uploads/barbeiros/         # fotos enviadas pelo painel (criada sozinha, fora do Git)
 ├── tests/                     # testes automáticos (pytest)
@@ -123,6 +127,7 @@ Python 3 · Flask · MySQL/MariaDB (`mysql-connector-python`) · HTML, CSS e Jav
    > `mysql -u root -p bavarus < database/migracao-fotos.sql` (banco da versão 2, cria o campo da foto) e
    > `mysql -u root -p bavarus < database/migracao-sessoes.sql` (banco da versão 3, cria a tabela `sessoes`) e
    > `mysql -u root -p bavarus < database/migracao-pagamento.sql` e `mysql -u root -p bavarus < database/migracao-login.sql`
+   > e, vindo da versão 5, `mysql -u root -p bavarus < database/migracao-balcao.sql` (o `python configurar_banco.py` faz tudo isso sozinho)
    > (banco da versão 4: criam o campo `forma_pagamento` e os campos do limite de tentativas de login).
 6. Rode os testes:
    ```bash

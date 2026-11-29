@@ -42,6 +42,8 @@ O sistema tem 3 perfis. A tela esconde o que o perfil não pode usar, mas **quem
 | Enviar, trocar e remover a foto dos barbeiros | ❌ | ❌ (nem a própria) | ✅ |
 | Escolher a forma de pagamento ao agendar | ✅ | ✅ | ✅ |
 | Corrigir a forma de pagamento de um atendimento | ❌ | ✅ só os próprios | ✅ todos |
+| Registrar atendimento de balcão (cliente sem agendamento) | ❌ | ✅ só na própria agenda | ✅ em qualquer agenda |
+| Cancelar com motivo e avisar o cliente no WhatsApp | ❌ | ✅ só os próprios | ✅ todos |
 | Ver o relatório (barbearia, barbeiro, forma de pagamento) | ❌ | ❌ | ✅ |
 
 O que **ninguém** pode fazer: excluir agendamentos ou barbeiros com histórico (só inativar/cancelar), voltar um status final, ver a senha de alguém.
@@ -68,6 +70,8 @@ O que **ninguém** pode fazer: excluir agendamentos ou barbeiros com histórico 
 | RF16 | Permitir consultar a agenda de um período, além de um dia: atalhos "Hoje", "Amanhã", "Esta semana", "Este mês" e "Mês que vem", com os atendimentos separados por dia e os totais do período (RN28). |
 | RF17 | Permitir ao administrador gerar um relatório por período (com atalhos "Hoje", "Esta semana", "Este mês", "Mês passado" ou datas livres), da barbearia inteira ou de um barbeiro, e filtrar por forma de pagamento. O relatório lista cada atendimento e, no final, mostra o total de cada serviço (ex.: Corte = 56, Barba = 85), de cada forma de pagamento e de cada barbeiro, com os valores (RN29, RN30). Pode ser impresso ou salvo em PDF. |
 | RF18 | Permitir ao cliente escolher a forma de pagamento ao agendar (Pix, dinheiro, cartão de débito ou de crédito), paga na barbearia; o barbeiro pode corrigir no painel se o cliente pagou de outro jeito (RN31). |
+| RF19 | Permitir ao barbeiro e ao administrador registrar no painel o **atendimento de balcão** (cliente que chegou sem agendar): nome do cliente, telefone (opcional), serviços feitos, forma de pagamento, data e hora em que começou e, para o admin, qual barbeiro atendeu. O atendimento entra na agenda como concluído, marcado "Balcão", ocupa o horário e conta no relatório (RN33, RN34). |
+| RF20 | Ao cancelar um atendimento, exigir o **motivo** e abrir o WhatsApp da barbearia na conversa do cliente com o aviso de cancelamento pronto (data, horário, serviços, barbeiro e motivo). Ao **inativar um barbeiro**, cancelar sozinho os horários futuros dele e mostrar a lista de clientes para avisar, um a um, pelo WhatsApp (RN35, RN36). |
 
 ## 6. Regras de negócio
 
@@ -76,13 +80,13 @@ O que **ninguém** pode fazer: excluir agendamentos ou barbeiros com histórico 
 | RN01 | Não é possível agendar em data ou horário que já passou. Horários passados não são oferecidos. | `validacoes.validar_data_agendamento`, `validar_inicio_futuro`; `agenda.calcular_horarios_livres` |
 | RN02 | O agendamento pode ser feito com no máximo 30 dias de antecedência. | `validacoes.validar_data_agendamento` |
 | RN03 | O atendimento inteiro (início + duração de todos os serviços) precisa caber em um período de trabalho do barbeiro naquele dia da semana. | `agenda.esta_no_expediente` |
-| RN04 | Um barbeiro não pode ter dois agendamentos ativos (AGENDADO ou CONFIRMADO) com horários sobrepostos. Se dois clientes reservarem o mesmo horário ao mesmo tempo, só o primeiro é aceito. | `agendamentos.criar_agendamento` (trava `FOR UPDATE`) |
+| RN04 | Um barbeiro não pode ter dois atendimentos com horários sobrepostos: ocupam o horário os AGENDADOS, CONFIRMADOS e CONCLUÍDOS (o atendimento de balcão entra concluído e ocupa a cadeira até terminar). Cancelados liberam o horário. Se dois clientes reservarem o mesmo horário ao mesmo tempo, só o primeiro é aceito. | `agendamentos.criar_agendamento` (trava `FOR UPDATE`) |
 | RN05 | Horários com bloqueio não podem ser agendados. Bloqueio sem barbeiro vale para a barbearia toda. | `agenda.buscar_ocupacoes` |
 | RN06 | O cliente é identificado pelo telefone, que é único. Se o telefone já existe, o cadastro é reaproveitado e o nome é atualizado. | `UNIQUE (telefone)`; `criar_agendamento` |
 | RN07 | Nome obrigatório com 3 a 100 caracteres, só letras e espaços. Telefone com DDD, 10 ou 11 dígitos; com 11 dígitos, o número começa com 9. | `validacoes.validar_nome`, `validar_telefone` |
 | RN08 | Cada agendamento tem de 1 a 4 serviços diferentes, todos ativos. | `validacoes.validar_ids_servicos` |
 | RN09 | Um cliente pode ter no máximo 1 agendamento ativo por dia. | `criar_agendamento` |
-| RN10 | Status permitidos: AGENDADO → CONFIRMADO ou CANCELADO; CONFIRMADO → CONCLUIDO ou CANCELADO. CANCELADO e CONCLUIDO são finais. Só é possível concluir depois do horário de início. | `validacoes.validar_transicao_status` |
+| RN10 | Status permitidos: AGENDADO → CONFIRMADO ou CANCELADO; CONFIRMADO → CONCLUIDO ou CANCELADO. CANCELADO e CONCLUIDO são finais (exceção: atendimento de balcão lançado errado pode ser cancelado, RN33). Só é possível concluir depois do horário de início. | `validacoes.validar_transicao_status` |
 | RN11 | O preço e a duração de cada serviço ficam gravados no agendamento. Mudar o preço depois não altera agendamentos já feitos. | tabela `agendamento_servicos` |
 | RN12 | Barbeiros e serviços inativos não aparecem para o cliente e não são aceitos pelo servidor. Registros com histórico não são excluídos, são inativados. | `ativo = 1` nas consultas; `ON DELETE RESTRICT` |
 | RN13 | Todas as rotas `/api/painel/*` (menos o login) só funcionam com login. | `routes/painel.login_required` |
@@ -104,6 +108,10 @@ O que **ninguém** pode fazer: excluir agendamentos ou barbeiros com histórico 
 | RN30 | Só o administrador vê o relatório (403 para o barbeiro). O período pode ter no máximo 1 ano (366 dias). Barbeiros inativados continuam no filtro, porque o histórico deles vale. | `relatorios.gerar_relatorio`; `permissoes.exigir_admin` |
 | RN31 | A forma de pagamento é obrigatória no agendamento e só aceita Pix, Dinheiro, Cartão de débito ou Cartão de crédito. O barbeiro pode corrigir a forma de pagamento dos próprios atendimentos (o admin, de todos), menos de atendimentos cancelados. Agendamentos feitos antes da versão 5 ficam como "Não informado". | `validacoes.validar_forma_pagamento`; `agendamentos.atualizar_forma_pagamento` |
 | RN32 | Limite de tentativas de login: 5 senhas erradas **seguidas** bloqueiam aquele usuário (barbeiro ou admin) por 15 minutos. Durante o bloqueio, nem a senha certa entra e a tela mostra quantos minutos faltam. Acertar a senha zera a contagem. Usuário que não existe recebe sempre a mesma mensagem ("Usuário ou senha incorretos."), para não revelar quem existe. A contagem é gravada no banco antes de responder (não se perde no rollback). Os dois números podem ser mudados no `.env`. | `usuarios.autenticar`, `registrar_senha_errada`, `minutos_de_bloqueio_restantes`; `config.LOGIN_TENTATIVAS_MAXIMAS`, `LOGIN_BLOQUEIO_MINUTOS` |
+| RN33 | **Atendimento de balcão:** o barbeiro registra só na própria agenda e o admin em qualquer uma (precisa escolher o barbeiro). Nome, ao menos 1 serviço e forma de pagamento são obrigatórios; o telefone é opcional (se vier, vale a RN07 e usa o cadastro do cliente que já existe). O horário já precisa ter começado (não dá para lançar no futuro: para isso existe o agendamento) e pode ser de até 30 dias atrás. Entra direto como CONCLUIDO, com origem BALCAO, e o preço fica congelado (RN11). Se foi lançado errado, pode ser cancelado com motivo e sai do relatório. | `agendamentos.registrar_balcao`; `validacoes.validar_inicio_balcao`, `validar_telefone_opcional` |
+| RN34 | O atendimento de balcão não pode ficar por cima de outro atendimento do mesmo barbeiro (agendado, confirmado ou concluído). O sistema mostra com quem está o horário ("Esse horário já está com João, 09:45 às 10:55"); se o cliente agendado não veio, o barbeiro cancela o agendamento dele (com motivo) e registra de novo. | `agendamentos._primeiro_conflito`; `validacoes.STATUS_OCUPAM_HORARIO` |
+| RN35 | **Cancelar exige motivo** (3 a 150 caracteres). O motivo fica gravado no atendimento e aparece na agenda e no relatório. Depois de cancelar, o WhatsApp da barbearia abre na conversa do cliente com a mensagem pronta: data, horário, serviços, barbeiro, o motivo e "Se tiver alguma dúvida ou quiser marcar outro horário, é só responder esta mensagem" (a mensagem sai do WhatsApp da BAVARUS). Enquanto o horário cancelado não passou, a agenda mostra "Avisar cliente no WhatsApp" para reenviar. Cliente sem telefone (só no balcão) não tem aviso. | `agendamentos.atualizar_status`; `whatsapp.montar_mensagem_cancelamento`; `validacoes.validar_motivo` |
+| RN36 | **Inativar um barbeiro cancela os horários futuros dele** (agendados e confirmados que ainda não começaram), na mesma transação, com o motivo "Inatividade do barbeiro". Antes de inativar, o painel avisa quantos horários serão cancelados; depois, mostra a lista de clientes, cada um com o botão do WhatsApp com o aviso pronto. Atendimentos que já aconteceram não mudam (o histórico continua no relatório). | `usuarios.alterar_situacao`; `agendamentos.cancelar_futuros_do_barbeiro` |
 | RN24 | Foto do barbeiro: só JPG, PNG ou WEBP de até 2 MB, conferidos pelos primeiros bytes do arquivo (não pelo nome). O nome do arquivo é gerado pelo servidor; a foto antiga é apagada ao trocar. | `services/fotos.py` |
 
 ### Relação com as 10 regras gerais do enunciado (seção 5)
@@ -170,6 +178,25 @@ O que **ninguém** pode fazer: excluir agendamentos ou barbeiros com histórico 
    - *Alternativa:* nenhum atendimento no período → "Nenhum atendimento neste período" e totais zerados.
    - *Erro:* um barbeiro tenta abrir o relatório chamando a rota direto → 403.
 
+**Jornada 5 — Cliente chega sem agendar e o barbeiro está livre (balcão)**
+1. Um cliente entra na barbearia e pede corte e barba. O Diego está livre e atende na hora.
+2. No painel, o Diego abre a aba "Atendimento no balcão" (T08). A data e a hora já vêm com o momento atual.
+3. Digita o nome do cliente (o telefone é opcional), marca Corte e Barba (o total aparece: R$ 70,00), escolhe "Dinheiro" e clica em "Registrar atendimento".
+4. O atendimento aparece na agenda como Concluído, com a etiqueta "Balcão", e entra no relatório do mês (bloco "Site x balcão").
+   - *Erro:* outro cliente está agendado nesse horário → "Esse horário já está com João (14:00 às 15:10). Se esse cliente não veio, cancele o agendamento dele (com o motivo) e registre de novo." (RN34)
+   - *Erro:* colocou um horário que ainda não chegou → "O atendimento de balcão é registrado depois que começa..." (RN33)
+   - *Alternativa:* lançou errado → na agenda, "Cancelar lançamento" com o motivo; sai do relatório.
+   - *Alternativa:* o dono registra para outro barbeiro → escolhe quem atendeu no campo "Barbeiro que atendeu".
+
+**Jornada 6 — Barbeiro cancela um horário e avisa o cliente**
+1. O barbeiro tem um imprevisto e precisa desmarcar o cliente das 15:00.
+2. Na agenda (T04), clica em "Cancelar" → abre a janela pedindo o motivo.
+3. Escreve "tive um imprevisto com o meu filho" e clica em "Cancelar e avisar no WhatsApp".
+4. O horário fica Cancelado (o motivo aparece no card e o horário volta a ficar livre no site) e o WhatsApp da BAVARUS abre na conversa do cliente com a mensagem pronta; o barbeiro só aperta "enviar".
+   - *Erro:* tenta cancelar sem escrever o motivo → "Escreva o motivo do cancelamento" (e o servidor recusa com 400).
+   - *Alternativa:* o navegador bloqueou a janela → o painel mostra o link "abrir o WhatsApp"; o botão "Avisar cliente no WhatsApp" também fica no card.
+   - *Alternativa:* o dono inativa um barbeiro com 3 horários marcados → o painel avisa antes ("3 horários serão cancelados"), cancela os 3 com o motivo "Inatividade do barbeiro" e mostra a lista dos clientes, cada um com o botão do WhatsApp (RN36).
+
 ## 8. Fluxogramas
 
 **Fluxo 1 — Criar agendamento (servidor)**
@@ -229,7 +256,9 @@ flowchart TD
 | T03 | Login do painel (`/painel`) | Barbeiro, admin | Usuário, senha; aviso "Você ainda está aí?" (inatividade) | "Entrar" → T04; o painel sempre abre nesta tela; no aviso: "Continuar conectado" ou "Sair agora" |
 | T04 | Agenda (`/painel`, aba Agenda) | Barbeiro (a própria), admin (todas) | Atalhos Hoje / Amanhã / Esta semana / Este mês / Mês que vem, data, filtro de barbeiro (admin), período mostrado, cards de resumo, lista de atendimentos separada por dia, forma de pagamento de cada um | "Confirmar e avisar no WhatsApp", "Concluir", "Cancelar", "Reenviar WhatsApp", trocar a forma de pagamento; "Sair" → T03 |
 | T05 | Barbeiros (aba Barbeiros) | Só admin | Nome, usuário, senha inicial; lista da equipe com a foto | "Cadastrar", "Enviar/Trocar foto", "Remover foto", "Inativar", "Reativar" |
-| T07 | Relatório (aba Relatório) | Só admin | Atalhos Hoje / Esta semana / Este mês / Mês passado, datas De e Até, barbeiro (ou barbearia inteira), forma de pagamento; resumo (atendimentos, faturamento, cancelados), tabela de atendimentos, totais por serviço, por pagamento e por barbeiro | "Gerar relatório", "Imprimir / salvar PDF" |
+| T07 | Relatório (aba Relatório) | Só admin | Atalhos Hoje / Esta semana / Este mês / Mês passado, datas De e Até, barbeiro (ou barbearia inteira), forma de pagamento; resumo (atendimentos, faturamento, cancelados), tabela de atendimentos (com a origem Site/Balcão e o motivo dos cancelados), totais por serviço, por pagamento, site x balcão e por barbeiro | "Gerar relatório", "Imprimir / salvar PDF" |
+| T08 | Atendimento no balcão (aba Atendimento no balcão) | Barbeiro (a própria agenda), admin (escolhe o barbeiro) | Barbeiro que atendeu (admin), nome do cliente, telefone (opcional), data, hora em que começou, serviços feitos (com o total), forma de pagamento | "Registrar atendimento" → aparece na agenda como Concluído / Balcão |
+| — | Janelas do painel | Barbeiro, admin | **Cancelar:** motivo do cancelamento. **Inativar barbeiro:** quantos horários serão cancelados. **Avisar clientes:** lista dos cancelados com o botão do WhatsApp | "Cancelar e avisar no WhatsApp", "Voltar"; "Inativar e cancelar os horários"; "Avisar no WhatsApp", "Fechar" |
 | T06 | Bloqueios (aba Bloqueios) | Barbeiro (a própria), admin (todas) | Agenda (admin), data, início, fim, motivo; lista de bloqueios | "Bloquear", "Remover" |
 
 ## 10. Banco de dados
@@ -274,7 +303,7 @@ erDiagram
     clientes {
         int id PK
         varchar nome
-        varchar telefone UK
+        varchar telefone UK "nulo só no balcão (RN33)"
     }
     horarios_trabalho {
         int id PK
@@ -298,6 +327,8 @@ erDiagram
         datetime fim
         enum status
         enum forma_pagamento "PIX, DINHEIRO, DEBITO, CREDITO; nulo = antes da v5"
+        enum origem "SITE ou BALCAO (RF19)"
+        varchar motivo_cancelamento "obrigatório ao cancelar (RN35)"
     }
     agendamento_servicos {
         int agendamento_id PK,FK
@@ -335,6 +366,8 @@ erDiagram
 | Período (agenda) | `periodo` = hoje, amanha, semana, mes, proximo_mes; ou um dia; ou de/até com até 62 dias | período desconhecido, data final antes da inicial, mais de 62 dias |
 | Período (relatório) | atalhos ou de/até com até 366 dias; barbeiro existente (ativo ou inativo); forma de pagamento válida ou "Não informado" | data final antes da inicial, mais de 1 ano, barbeiro inexistente, forma inválida |
 | Bloqueio | fim depois do início, no futuro, até 30 dias, motivo 3–150 | período invertido, passado, sobre cliente agendado |
+| Atendimento de balcão | nome, 1 a 4 serviços, forma de pagamento; telefone opcional (se vier, RN07); início que já passou, até 30 dias atrás; barbeiro ativo (admin escolhe, barbeiro só o próprio) | horário no futuro, mais de 30 dias atrás, por cima de outro atendimento, sem forma de pagamento, agenda de outro barbeiro (403) |
+| Motivo do cancelamento | 3–150 caracteres | vazio ou só espaços, mais de 150 |
 
 ## 12. Situações de erro
 
@@ -357,17 +390,22 @@ erDiagram
 | Barbeiro abre o relatório | 403 "Apenas o administrador pode fazer isso." (a aba nem aparece para ele) |
 | Período do relatório ou da agenda inválido | 400 / 422 com a mensagem do problema |
 | Trocar o pagamento de atendimento cancelado | 422 com mensagem |
-| Navegador bloqueia a janela do WhatsApp | O status é confirmado e o painel mostra o link "abrir o WhatsApp" |
+| Navegador bloqueia a janela do WhatsApp | O status é confirmado (ou cancelado) e o painel mostra o link "abrir o WhatsApp" |
+| Cancelar sem motivo | 400 "Informe o motivo do cancelamento (3 a 150 caracteres)." |
+| Balcão por cima de outro atendimento | 409 "Esse horário já está com (cliente)... cancele o agendamento dele e registre de novo." |
+| Balcão com horário no futuro | 422 "O atendimento de balcão é registrado depois que começa..." |
+| Cliente do balcão sem telefone | O cancelamento funciona, mas não há aviso pelo WhatsApp (a janela avisa antes) |
 
 ## 13. Escopo
 
-**A aplicação TERÁ nesta versão:** RF01 a RF18.
+**A aplicação TERÁ nesta versão:** RF01 a RF20.
 
 **A aplicação NÃO TERÁ nesta versão:**
 - Pagamento online (o pagamento é feito na barbearia; o cliente só informa a forma).
 - Exportar o relatório para planilha (Excel/CSV): o relatório pode ser impresso ou salvo em PDF.
 - Gráficos no relatório (os totais são mostrados em números).
-- Cancelamento ou remarcação pelo próprio cliente (é feito pela barbearia, para evitar cancelamentos de terceiros sem login).
+- Cancelamento ou remarcação pelo próprio cliente (é feito pela barbearia, para evitar cancelamentos de terceiros sem login; o cliente é avisado pelo WhatsApp e responde por lá).
+- Editar um atendimento de balcão já registrado (se lançou errado, cancela com motivo e registra de novo).
 - Login de clientes ou histórico do cliente.
 - Envio automático de WhatsApp (API da Meta/Twilio): a mensagem é aberta pronta e o barbeiro envia, sem custo e sem depender de aprovação de modelos.
 - Lembrete automático para o cliente.

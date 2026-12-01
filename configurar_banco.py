@@ -20,6 +20,7 @@ import sys
 import mysql.connector
 
 import config
+from services.cancelamento_cliente import preencher_links_faltando
 
 PASTA_SQL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "database")
 
@@ -36,6 +37,7 @@ MIGRACOES = [
      "(SELECT 1 FROM horarios_trabalho h WHERE h.barbeiro_id = b.id AND h.dia_semana = 1) "
      "AND EXISTS (SELECT 1 FROM horarios_trabalho h WHERE h.barbeiro_id = b.id AND h.dia_semana = 2) "
      "HAVING COUNT(*) = 0"),
+    ("migracao-cancelamento-cliente.sql", "SHOW COLUMNS FROM agendamentos LIKE 'token_cancelamento'"),
 ]
 
 
@@ -94,7 +96,11 @@ def main():
                 rodar_arquivo(cursor, arquivo)
                 faltavam += 1
         if not faltavam:
-            print("  OK nada para atualizar, o banco já está na versão 5")
+            print("  OK nada para atualizar, o banco já está na versão 7")
+        # RF21 - horários marcados antes da versão 7 ganham link e código
+        preenchidos = preencher_links_faltando(cursor)
+        if preenchidos:
+            print(f"  OK link de cancelamento criado para {preenchidos} horário(s) já marcado(s)")
         cursor.execute("SELECT COUNT(*) FROM servicos")
         if cursor.fetchone()[0] == 0:
             rodar_arquivo(cursor, "seed.sql")

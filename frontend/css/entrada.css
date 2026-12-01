@@ -661,3 +661,82 @@
         transition: none !important;
     }
 }
+
+
+/* ---------- Atalhos do topo: Meus agendamentos (RF21) e Área do barbeiro ---------- */
+
+.entrada-links {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.link-meus {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid rgba(201, 164, 92, 0.55);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.35);
+    color: var(--dourado-claro);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.link-meus:hover {
+    background: var(--dourado);
+    color: #111111;
+}
+
+.link-meus:focus-visible {
+    outline: 3px solid var(--dourado-claro);
+    outline-offset: 4px;
+}
+
+/* Celular: "Meus agendamentos" continua escrito; o painel vira só o cadeado */
+@media (max-width: 640px) {
+    .entrada-links {
+        gap: 6px;
+    }
+
+    .link-meus {
+        padding: 0 12px;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .link-painel {
+        width: 44px;
+        justify-content: center;
+    }
+
+    .link-painel-texto {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 420px) {
+    .entrada-logo-nome {
+        font-size: 24px;
+    }
+
+    .link-meus svg {
+        display: none;
+    }
+}
+
+@media (max-width: 340px) {
+    .link-meus {
+        padding: 0 10px;
+        font-size: 12px;
+    }
+}

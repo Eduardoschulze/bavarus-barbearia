@@ -1530,6 +1530,8 @@ function mostrarConfirmacaoFinal(agendamento) {
             Number(agendamento.valor_total ?? estado.valorTotal)
         );
 
+    mostrarCodigoECancelamento(agendamento);
+
     limparMensagem();
     reiniciarFormularioAgendamento();
 
@@ -1552,6 +1554,102 @@ function mostrarConfirmacaoFinal(agendamento) {
     confirmacaoFinal.hidden = false;
     confirmacaoFinal.style.display = "";
     window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+
+// ==========================================================
+// CÓDIGO E LINK DE CANCELAMENTO (RF21, RN39, RN40)
+// O celular guarda o link; o cliente guarda o código.
+// ==========================================================
+
+function mostrarCodigoECancelamento(agendamento) {
+    const blocoCodigo = document.getElementById("bloco-codigo");
+    const acoes = document.getElementById("confirmacao-acoes");
+
+    if (!agendamento.token || !agendamento.codigo) {
+        blocoCodigo.hidden = true;
+        acoes.hidden = true;
+        return;
+    }
+
+    // Mesmo celular: "Meus agendamentos" já mostra este horário
+    if (window.BavarusMeus) {
+        window.BavarusMeus.guardar(agendamento.token);
+    }
+
+    const horas = agendamento.cancelamento_antecedencia_horas || 2;
+    document.getElementById("confirmacao-codigo").textContent = agendamento.codigo;
+    document.getElementById("codigo-prazo").textContent =
+        `Dá para cancelar até ${horas} hora${horas === 1 ? "" : "s"} antes.`;
+    blocoCodigo.hidden = false;
+
+    const botaoCopiar = document.getElementById("btn-copiar-codigo");
+    botaoCopiar.textContent = "Copiar código";
+    botaoCopiar.onclick = async function () {
+        try {
+            await navigator.clipboard.writeText(agendamento.codigo);
+            botaoCopiar.textContent = "Código copiado ✓";
+        } catch (erro) {
+            botaoCopiar.textContent = `Anote: ${agendamento.codigo}`;
+        }
+    };
+
+    const servicos = (agendamento.servicos || []).join(", ");
+    const barbeiro = agendamento.barbeiro?.nome || "BAVARUS";
+    const dataBR = formatarData(agendamento.data);
+    const resumo =
+        `Meu horário na BAVARUS Barbeiros\n` +
+        `📅 ${dataBR} às ${agendamento.inicio}\n` +
+        `✂️ ${servicos}\n` +
+        `💈 Barbeiro: ${barbeiro}\n\n` +
+        `Para cancelar (até ${horas}h antes): ${agendamento.link_cancelamento}\n` +
+        `Código: ${agendamento.codigo}`;
+
+    // "Mandar pro meu WhatsApp": abre a conversa com o próprio número
+    // (no WhatsApp ela aparece como "Você"), com tudo escrito.
+    const telefone = agendamento.cliente?.telefone;
+    const meuWhats = document.getElementById("btn-meu-whatsapp");
+    meuWhats.hidden = !telefone;
+    if (telefone) {
+        meuWhats.href = `https://wa.me/55${telefone}?text=${encodeURIComponent(resumo)}`;
+    }
+
+    // "Adicionar à minha agenda": evento com lembrete e o link no texto
+    const inicio = `${agendamento.data.replaceAll("-", "")}T${agendamento.inicio.replace(":", "")}00`;
+    const fim = `${agendamento.data.replaceAll("-", "")}T${agendamento.fim.replace(":", "")}00`;
+    const titulo = `${servicos} na BAVARUS`;
+    const botaoAgenda = document.getElementById("btn-adicionar-agenda");
+    const ehIphone = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+    if (ehIphone) {
+        // iPhone: arquivo .ics, que o Calendário abre direto
+        const ics = [
+            "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BAVARUS//Agendamento//PT",
+            "BEGIN:VEVENT",
+            `UID:${agendamento.token}@bavarus`,
+            `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+            `DTSTART;TZID=America/Sao_Paulo:${inicio}`,
+            `DTEND;TZID=America/Sao_Paulo:${fim}`,
+            `SUMMARY:${titulo}`,
+            `DESCRIPTION:${resumo.replace(/\n/g, "\\n")}`,
+            "BEGIN:VALARM", "TRIGGER:-PT3H", "ACTION:DISPLAY", `DESCRIPTION:${titulo}`, "END:VALARM",
+            "END:VEVENT", "END:VCALENDAR",
+        ].join("\r\n");
+        botaoAgenda.href = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
+        botaoAgenda.removeAttribute("target");
+        botaoAgenda.setAttribute("download", "horario-bavarus.ics");
+    } else {
+        botaoAgenda.href =
+            "https://calendar.google.com/calendar/render?action=TEMPLATE" +
+            `&text=${encodeURIComponent(titulo)}` +
+            `&dates=${inicio}/${fim}` +
+            "&ctz=America/Sao_Paulo" +
+            `&details=${encodeURIComponent(resumo)}`;
+        botaoAgenda.target = "_blank";
+        botaoAgenda.removeAttribute("download");
+    }
+
+    acoes.hidden = false;
 }
 
 

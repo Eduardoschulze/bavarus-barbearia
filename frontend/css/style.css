@@ -1577,3 +1577,522 @@ body {
         padding: 16px;
     }
 }
+
+
+/* ==========================================================
+   CÓDIGO PARA CANCELAR (RN40) - na tela de confirmação
+========================================================== */
+
+.codigo-cancelamento {
+    margin: 26px 0 0;
+    padding: 24px 22px 22px;
+    border: 2px dashed var(--dourado);
+    border-radius: 16px;
+    background: rgba(201, 164, 92, 0.08);
+}
+
+.codigo-cancelamento[hidden],
+.confirmacao-acoes[hidden],
+.btn-acao[hidden] {
+    display: none !important;
+}
+
+.codigo-rotulo {
+    display: block;
+    color: var(--dourado-claro);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 3px;
+}
+
+.codigo-valor {
+    display: block;
+    margin: 6px 0 12px;
+    color: var(--branco);
+    font-family: "Bebas Neue", Impact, sans-serif;
+    font-size: clamp(54px, 14vw, 76px);
+    letter-spacing: 14px;
+    line-height: 1;
+    padding-left: 14px;   /* compensa o letter-spacing para ficar centrado */
+}
+
+.codigo-explica {
+    max-width: 520px;
+    margin: 0 auto 16px;
+    color: var(--texto-secundario);
+    font-size: 15px;
+}
+
+.codigo-explica strong {
+    color: var(--texto);
+}
+
+.codigo-explica span {
+    display: block;
+    margin-top: 6px;
+    color: var(--dourado-claro);
+    font-weight: 600;
+}
+
+.btn-copiar {
+    min-height: 44px;
+    padding: 0 22px;
+    border: 1px solid var(--dourado);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--dourado-claro);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-copiar:hover {
+    background: var(--dourado);
+    color: #111111;
+}
+
+.confirmacao-acoes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 16px 0 0;
+}
+
+.btn-acao {
+    min-height: 52px;
+    padding: 10px 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border: 1px solid var(--borda);
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.25);
+    color: var(--texto);
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.btn-acao:hover {
+    border-color: var(--texto-fraco);
+    color: var(--branco);
+}
+
+.btn-acao-whats {
+    border-color: rgba(53, 183, 121, 0.5);
+    color: #6dd4a0;
+}
+
+.btn-copiar:focus-visible,
+.btn-acao:focus-visible {
+    outline: 3px solid var(--dourado-claro);
+    outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+    .confirmacao-acoes {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ==========================================================
+   MEUS AGENDAMENTOS (RF21) - janela por cima do site
+========================================================== */
+
+body.ma-aberta {
+    overflow: hidden;
+}
+
+.ma-fundo {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 16px;
+    overflow-y: auto;
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(4px);
+}
+
+.ma-fundo[hidden] {
+    display: none !important;
+}
+
+.ma-caixa {
+    width: min(620px, 100%);
+    padding: 28px;
+    border: 1px solid var(--borda);
+    border-radius: 18px;
+    background: var(--fundo-card);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+    animation: aparecer-confirmacao 0.25s ease both;
+}
+
+.ma-topo {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.ma-tag {
+    color: var(--dourado-claro);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+}
+
+.ma-topo h2 {
+    color: var(--branco);
+    font-size: clamp(26px, 6vw, 32px);
+    line-height: 1.15;
+    outline: none;
+}
+
+.ma-fechar {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--borda);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--texto-secundario);
+    cursor: pointer;
+}
+
+.ma-fechar:hover {
+    color: var(--branco);
+    border-color: var(--texto-fraco);
+}
+
+.ma-mensagem {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.ma-mensagem.sucesso {
+    border: 1px solid rgba(53, 183, 121, 0.45);
+    background: rgba(53, 183, 121, 0.12);
+    color: #8be0b3;
+}
+
+.ma-mensagem.erro,
+.ma-erro {
+    border: 1px solid rgba(217, 83, 79, 0.5);
+    background: rgba(217, 83, 79, 0.12);
+    color: #f1a3a0;
+}
+
+.ma-erro {
+    margin: 4px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+}
+
+.ma-mensagem[hidden],
+.ma-erro[hidden],
+.ma-vazio[hidden],
+.ma-carregando[hidden] {
+    display: none !important;
+}
+
+.ma-carregando,
+.ma-vazio {
+    padding: 18px;
+    border: 1px dashed var(--borda);
+    border-radius: 12px;
+    color: var(--texto-secundario);
+    text-align: center;
+}
+
+.ma-vazio p + p {
+    margin-top: 6px;
+    font-size: 14px;
+}
+
+.ma-vazio strong {
+    color: var(--texto);
+}
+
+.ma-lista {
+    display: grid;
+    gap: 14px;
+}
+
+.ma-lista:empty {
+    display: none;
+}
+
+.ma-cartao {
+    padding: 18px;
+    border: 1px solid var(--borda);
+    border-left: 4px solid var(--dourado);
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.22);
+}
+
+.ma-cartao.status-confirmado {
+    border-left-color: var(--verde);
+}
+
+.ma-cartao.status-cancelado {
+    border-left-color: var(--vermelho);
+    opacity: 0.85;
+}
+
+.ma-cartao-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.ma-quando {
+    color: var(--branco);
+    font-size: 19px;
+}
+
+.ma-status {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(201, 164, 92, 0.16);
+    color: var(--dourado-claro);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.status-confirmado .ma-status {
+    background: rgba(53, 183, 121, 0.16);
+    color: #6dd4a0;
+}
+
+.status-cancelado .ma-status {
+    background: rgba(217, 83, 79, 0.16);
+    color: #f1a3a0;
+}
+
+.ma-detalhes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 18px;
+    margin: 0 0 14px;
+}
+
+.ma-detalhes dt {
+    color: var(--texto-fraco);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.ma-detalhes dd {
+    margin: 0;
+    color: var(--texto);
+    overflow-wrap: anywhere;
+}
+
+.ma-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.ma-aviso {
+    width: 100%;
+    color: var(--texto-secundario);
+    font-size: 14px;
+}
+
+.ma-btn-cancelar,
+.ma-btn-confirmar,
+.ma-btn-voltar,
+.ma-btn-novo,
+.ma-btn-whats {
+    min-height: 48px;
+    padding: 0 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.ma-btn-cancelar {
+    border: 1px solid rgba(217, 83, 79, 0.7);
+    background: transparent;
+    color: #f1a3a0;
+}
+
+.ma-btn-cancelar:hover {
+    background: rgba(217, 83, 79, 0.14);
+}
+
+.ma-btn-confirmar {
+    border: none;
+    background: var(--vermelho);
+    color: #ffffff;
+}
+
+.ma-btn-voltar,
+.ma-btn-novo {
+    border: 1px solid var(--borda);
+    background: transparent;
+    color: var(--texto);
+}
+
+.ma-btn-novo {
+    border-color: var(--dourado);
+    color: var(--dourado-claro);
+}
+
+.ma-btn-whats {
+    border: none;
+    background: #1a8a50;
+    color: #ffffff;
+}
+
+.ma-btn-confirmar:disabled,
+.ma-btn-voltar:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.ma-confirmar {
+    width: 100%;
+    display: grid;
+    gap: 10px;
+}
+
+.ma-pergunta {
+    color: var(--branco);
+    font-weight: 700;
+}
+
+.ma-rotulo-motivo {
+    color: var(--texto-secundario);
+    font-size: 14px;
+}
+
+.ma-motivo,
+.ma-form input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    background: var(--fundo-secundario);
+    color: var(--texto);
+    font: inherit;
+    font-size: 16px;   /* 16px: o iPhone não dá zoom ao tocar no campo */
+}
+
+.ma-botoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.ma-outro {
+    margin-top: 18px;
+    border-top: 1px solid var(--borda);
+    padding-top: 16px;
+}
+
+.ma-outro summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--dourado-claro);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ma-form {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.ma-form label {
+    margin-top: 6px;
+    color: var(--texto-secundario);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#ma-codigo {
+    font-family: "Bebas Neue", Impact, sans-serif;
+    font-size: 26px;
+    letter-spacing: 8px;
+    text-transform: uppercase;
+}
+
+.ma-buscar {
+    width: 100%;
+    justify-content: center;
+    margin-top: 10px;
+    min-height: 52px;
+    font-size: 16px;
+}
+
+.ma-dica {
+    color: var(--texto-fraco);
+    font-size: 13px;
+}
+
+.ma-btn-cancelar:focus-visible,
+.ma-btn-confirmar:focus-visible,
+.ma-btn-voltar:focus-visible,
+.ma-btn-novo:focus-visible,
+.ma-btn-whats:focus-visible,
+.ma-fechar:focus-visible,
+.ma-outro summary:focus-visible,
+.ma-motivo:focus-visible,
+.ma-form input:focus-visible {
+    outline: 3px solid var(--dourado-claro);
+    outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+    .ma-fundo {
+        padding: 0;
+        align-items: stretch;
+    }
+
+    .ma-caixa {
+        min-height: 100%;
+        border-radius: 0;
+        border: none;
+        padding: 22px 18px 32px;
+    }
+
+    .ma-detalhes {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .ma-btn-cancelar,
+    .ma-btn-whats,
+    .ma-btn-novo,
+    .ma-botoes button {
+        width: 100%;
+    }
+}

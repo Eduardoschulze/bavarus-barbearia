@@ -21,7 +21,7 @@ painel_bp = Blueprint("painel", __name__, url_prefix="/api/painel")
 def login_required(funcao):
     """Só deixa passar quem tem sessão válida e continua ativo (RN13, RN19, RN25, RN26).
 
-    O token vem no cabeçalho Authorization (a tela guarda só na memória).
+    O token vem no cabeçalho Authorization (a tela guarda no localStorage).
     A sessão e o barbeiro são conferidos no banco a cada requisição: se o
     dono inativar um barbeiro, ou a sessão expirar, o acesso acaba na hora.
     """
@@ -81,8 +81,10 @@ def logout():
 @painel_bp.get("/eu")
 @login_required
 def usuario_logado():
-    """Quem está logado. A tela também chama esta rota no botão
-    "Continuar conectado" do aviso de inatividade (renova o prazo)."""
+    """Quem está logado. A tela chama esta rota ao abrir (para continuar
+    logado depois de atualizar a página), quando a pessoa usa o painel e no
+    botão "Continuar conectado" do aviso de inatividade. Cada chamada
+    renova o prazo de 15 minutos (RN26)."""
     return jsonify(g.usuario)
 
 

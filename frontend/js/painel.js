@@ -3,13 +3,16 @@
 // é o servidor (services/permissoes.py): se alguém chamar a rota direto,
 // recebe 401 ou 403.
 //
-// Segurança da sessão (RN25 a RN27):
-// - o token do login fica SÓ nesta variável (memória da página). Nada vai
-//   para localStorage, sessionStorage ou cookie. Saiu da página, recarregou
-//   ou fechou a aba: precisa entrar de novo;
-// - ao sair da página o painel avisa o servidor, que apaga a sessão;
-// - sem uso por alguns minutos aparece um aviso e, se ninguém responder,
-//   o painel sai sozinho (o servidor também expira a sessão).
+// Segurança da sessão (RN25 a RN27) - versão 7:
+// - o token do login fica guardado neste navegador (localStorage). Atualizar
+//   a página, ou fechar e abrir de novo, NÃO pede a senha enquanto a sessão
+//   valer (no celular é comum atualizar sem querer);
+// - tocar, clicar, digitar ou rolar a tela conta como uso e renova o prazo
+//   no servidor (no máximo a cada 20 segundos, para não encher de pedidos);
+// - 15 minutos sem uso: 1 minuto antes aparece "Você ainda está aí?" e, se
+//   ninguém responder, o painel sai sozinho e apaga o token. O servidor
+//   também expira a sessão, então um token copiado não vale depois disso;
+// - "Sair" apaga a sessão no servidor e o token do navegador na hora.
 
 const $ = id => document.getElementById(id);
 
@@ -25,9 +28,35 @@ let token = null;
 
 // Controle de inatividade (RN26). O prazo vem do servidor no login.
 const SEGUNDOS_DE_AVISO = 60;
+const RENOVAR_A_CADA_MS = 20 * 1000;
 let inatividadeMs = 15 * 60 * 1000;
-let ultimoUso = 0;
+let ultimoUso = 0;          // última vez que o SERVIDOR renovou a sessão
 let relogio = null;
+let renovando = false;
+
+// O que fica guardado no navegador (só o token e horários; nenhum dado da agenda)
+const GUARDA = {
+    token: "bavarus-painel-token",
+    ultimoUso: "bavarus-painel-ultimo-uso",
+    inatividade: "bavarus-painel-inatividade",
+};
+
+function lerGuardado(chave) {
+    try { return localStorage.getItem(chave); } catch (erro) { return null; }
+}
+
+function guardar(chave, valor) {
+    try { localStorage.setItem(chave, String(valor)); } catch (erro) { /* aba anônima: só na memória */ }
+}
+
+function apagarGuardados() {
+    try { Object.values(GUARDA).forEach(chave => localStorage.removeItem(chave)); } catch (erro) { /* nada */ }
+}
+
+function registrarUsoNoServidor() {
+    ultimoUso = Date.now();
+    guardar(GUARDA.ultimoUso, ultimoUso);   // outras abas do painel também veem
+}
 
 const nomesStatus = {
     AGENDADO: "Agendado",
@@ -85,7 +114,7 @@ async function request(url, opcoes = {}) {
     if (token) cabecalhos.Authorization = `Bearer ${token}`;
     const resposta = await fetch(url, { ...opcoes, headers: cabecalhos, cache: "no-store" });
     const dados = await resposta.json().catch(() => ({}));
-    if (resposta.ok && token) ultimoUso = Date.now();   // cada ação renova o prazo
+    if (resposta.ok && token) registrarUsoNoServidor();   // cada ação renova o prazo
     if (!resposta.ok) {
         if (resposta.status === 401 && usuario) {
             encerrarNaTela(dados.erro || "Sua sessão terminou. Entre novamente.");
@@ -143,6 +172,7 @@ function limparDadosDaTela() {
 function encerrarNaTela(mensagem) {
     usuario = null;
     token = null;
+    apagarGuardados();
     pararRelogio();
     limparDadosDaTela();
     mostrarLogin(mensagem);
@@ -156,7 +186,7 @@ const aviso = $("aviso-inatividade");
 
 function iniciarRelogio() {
     pararRelogio();
-    ultimoUso = Date.now();
+    registrarUsoNoServidor();
     // Confere a cada segundo comparando horários (funciona mesmo se o
     // navegador "congelar" a aba em segundo plano).
     relogio = setInterval(conferirInatividade, 1000);
@@ -170,6 +200,8 @@ function pararRelogio() {
 
 function conferirInatividade() {
     if (!token) return;
+    // Outra aba do painel pode ter renovado: vale o mais recente
+    ultimoUso = Math.max(ultimoUso, Number(lerGuardado(GUARDA.ultimoUso)) || 0);
     const restanteMs = inatividadeMs - (Date.now() - ultimoUso);
     if (restanteMs <= 0) {
         sairDoPainel("Você ficou um tempo sem usar o painel e saiu por segurança. Entre novamente.");
@@ -196,6 +228,25 @@ $("continuar-conectado").addEventListener("click", async () => {
     }
 });
 
+// Tocar, clicar, digitar ou rolar = a pessoa está usando o painel.
+// Com o aviso na tela, só o botão "Continuar conectado" renova (de propósito).
+async function usouOPainel() {
+    if (!token || renovando || !aviso.hidden) return;
+    if (Date.now() - ultimoUso < RENOVAR_A_CADA_MS) return;
+    renovando = true;
+    try {
+        await request("/api/painel/eu");
+    } catch (erro) {
+        // 401: request() já voltou para o login; sem internet: tenta no próximo toque
+    } finally {
+        renovando = false;
+    }
+}
+
+["pointerdown", "keydown", "scroll", "touchstart", "input"].forEach(evento => {
+    window.addEventListener(evento, usouOPainel, { passive: true, capture: true });
+});
+
 $("sair-agora").addEventListener("click", () => sairDoPainel());
 
 // Avisa o servidor para apagar a sessão e limpa a tela.
@@ -215,6 +266,8 @@ async function entrar(resposta) {
     token = resposta.token;
     usuario = resposta.usuario;
     inatividadeMs = (resposta.inatividade_minutos || 15) * 60 * 1000;
+    guardar(GUARDA.token, token);
+    guardar(GUARDA.inatividade, inatividadeMs / 60000);
     iniciarRelogio();
     const admin = usuario.perfil === "ADMIN";
 
@@ -252,14 +305,20 @@ $("form-login").addEventListener("submit", async evento => {
 
 $("sair").addEventListener("click", () => sairDoPainel());
 
-// Saiu da página (link para o site, outro endereço, recarregar, fechar a aba):
-// a sessão é encerrada no servidor e na tela (RN25).
-window.addEventListener("pagehide", () => sairDoPainel());
+// Clicou em "Sair" em outra aba do painel: esta aba sai também.
+window.addEventListener("storage", evento => {
+    if (evento.key === GUARDA.token && !evento.newValue && usuario) {
+        encerrarNaTela("Você saiu do painel em outra aba.");
+    }
+});
 
-// Se o navegador trouxer a página de volta da memória (botão Voltar),
-// ela já está sem sessão: mostra o login.
+// Voltou para a aba depois de um tempo (celular bloqueado, outro app):
+// confere na hora se a sessão ainda vale, sem esperar o relógio.
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") conferirInatividade();
+});
 window.addEventListener("pageshow", evento => {
-    if (evento.persisted) encerrarNaTela();
+    if (evento.persisted) conferirInatividade();
 });
 
 // ----------------------------------------------------------------------
@@ -431,6 +490,8 @@ function criarAgendamento(item) {
     etiqueta.style.marginLeft = "8px";
     titulo.append(etiqueta);
     if (item.origem === "BALCAO") titulo.append(criar("span", "etiqueta-balcao", "Balcão"));
+    // RF21 - o próprio cliente cancelou pelo site: o horário já está livre
+    if (item.cancelado_pelo_cliente) titulo.append(criar("span", "etiqueta-cliente", "Pelo cliente"));
     const barbeiro = usuario.perfil === "ADMIN" ? `${item.barbeiro} · ` : "";
     detalhes.append(
         titulo,
@@ -1184,7 +1245,37 @@ function mostrarAvisos(item, cancelados) {
 }
 
 // ----------------------------------------------------------------------
-// Início: sempre pede login (a sessão não sobrevive a sair da página)
+// Início: se este navegador tem uma sessão que ainda vale, continua de onde
+// estava (atualizar a página não pede a senha). Senão, mostra o login.
 // ----------------------------------------------------------------------
 
-mostrarLogin();
+async function retomarSessao() {
+    const guardado = lerGuardado(GUARDA.token);
+    if (!guardado) {
+        mostrarLogin();
+        return;
+    }
+    inatividadeMs = (Number(lerGuardado(GUARDA.inatividade)) || 15) * 60 * 1000;
+    const ultimo = Number(lerGuardado(GUARDA.ultimoUso)) || 0;
+    if (Date.now() - ultimo >= inatividadeMs) {
+        // Ficou parado mais de 15 minutos: nem tenta (o servidor também recusaria)
+        fetch("/api/painel/logout", {
+            method: "POST", headers: { Authorization: `Bearer ${guardado}` }, keepalive: true,
+        }).catch(() => {});
+        apagarGuardados();
+        mostrarLogin("Você ficou um tempo sem usar o painel e saiu por segurança. Entre novamente.");
+        return;
+    }
+    token = guardado;
+    loginCard.hidden = true;   // evita "piscar" o login enquanto confere
+    try {
+        const eu = await request("/api/painel/eu");
+        await entrar({ token: guardado, usuario: eu, inatividade_minutos: inatividadeMs / 60000 });
+    } catch (erro) {
+        token = null;
+        apagarGuardados();
+        mostrarLogin(erro.status === 401 ? erro.message : "Não foi possível conferir o login. Entre novamente.");
+    }
+}
+
+retomarSessao();

@@ -9,25 +9,70 @@ conversa do cliente com a mensagem já escrita. O barbeiro só aperta
 
 from urllib.parse import quote
 
+from flask import has_request_context, request
+
 import config
 
 DIAS_SEMANA = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira",
                "sexta-feira", "sábado", "domingo"]
 
 
-def montar_mensagem_confirmacao(cliente, inicio, servicos, barbeiro):
-    """Texto com nome, data, horário, serviços e barbeiro."""
+def endereco_site():
+    """Começo do link de cancelamento: ENDERECO_SITE do .env ou, se vazio,
+    o endereço por onde o painel foi aberto (funciona no localhost também)."""
+    if config.ENDERECO_SITE:
+        return config.ENDERECO_SITE
+    if has_request_context():
+        return request.url_root.rstrip("/")
+    return ""
+
+
+def link_de_cancelamento(token):
+    """RF21 / RN39 - página onde o cliente cancela sozinho."""
+    return f"{endereco_site()}/cancelar/{token}" if token else None
+
+
+def montar_mensagem_confirmacao(cliente, inicio, servicos, barbeiro, token=None, codigo=None):
+    """Texto com nome, data, horário, serviços e barbeiro.
+
+    Versão 7: junto vai o link para o cliente cancelar sozinho (RF21) e o
+    código curto (RN40). Agendamento antigo, sem link: continua o "é só avisar".
+    """
     primeiro_nome = cliente.split()[0]
     data = f"{DIAS_SEMANA[inicio.weekday()]}, {inicio.strftime('%d/%m/%Y')}"
-    return (
+    texto = (
         f"Olá, {primeiro_nome}! Aqui é da {config.NOME_EMPRESA}.\n"
         f"Seu horário está confirmado:\n"
         f"📅 {data}\n"
         f"⏰ {inicio.strftime('%H:%M')}\n"
         f"✂️ {servicos}\n"
         f"💈 Barbeiro: {barbeiro}\n"
-        f"Se não puder vir, é só avisar por aqui. Até lá!"
     )
+    if not token:
+        return texto + "Se não puder vir, é só avisar por aqui. Até lá!"
+    horas = config.CANCELAMENTO_ANTECEDENCIA_HORAS
+    texto += (
+        f"\nNão vai poder vir? Cancele por este link "
+        f"(até {horas} hora{'s' if horas != 1 else ''} antes):\n"
+        f"{link_de_cancelamento(token)}\n"
+    )
+    if codigo:
+        texto += f"Seu código: {codigo}\n"
+    return texto + "\nAté lá!"
+
+
+def link_whatsapp_barbearia(cliente, inicio):
+    """RN38 - perto do horário: o cliente abre o WhatsApp da BAVARUS com a
+    mensagem pronta. Sem WHATSAPP_BARBEARIA no .env, não há botão."""
+    if not config.WHATSAPP_BARBEARIA:
+        return None
+    primeiro_nome = cliente.split()[0]
+    data = inicio.strftime("%d/%m")
+    mensagem = (
+        f"Olá! Aqui é {primeiro_nome}. Tenho horário {data} às {inicio.strftime('%H:%M')} "
+        f"e não vou conseguir ir. Pode cancelar, por favor?"
+    )
+    return f"https://wa.me/55{config.WHATSAPP_BARBEARIA}?text={quote(mensagem)}"
 
 
 def montar_mensagem_cancelamento(cliente, inicio, servicos, barbeiro, motivo):

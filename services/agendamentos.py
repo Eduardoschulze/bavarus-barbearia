@@ -15,6 +15,7 @@ from services.agenda import (
     gerar_horarios_disponiveis,
     juntar_horarios_livres,
 )
+from services.cancelamento_cliente import novo_link_e_codigo
 from services.erros import ErroNegocio
 from services.permissoes import exigir_dono_do_registro
 from services.validacoes import (
@@ -40,6 +41,7 @@ from services.validacoes import (
     validar_transicao_status,
 )
 from services.whatsapp import (
+    link_de_cancelamento,
     montar_link_whatsapp,
     montar_mensagem_cancelamento,
     montar_mensagem_confirmacao,
@@ -280,13 +282,17 @@ def criar_agendamento(conexao, cursor, dados):
         )
         cliente_id = cursor.lastrowid
 
+    # RF21 - link secreto e código curto para o cliente cancelar sozinho
+    token, codigo = novo_link_e_codigo(cursor)
+
     cursor.execute(
         """
         INSERT INTO agendamentos
-            (cliente_id, barbeiro_id, inicio, fim, status, forma_pagamento)
-        VALUES (%s, %s, %s, %s, 'AGENDADO', %s)
+            (cliente_id, barbeiro_id, inicio, fim, status, forma_pagamento,
+             token_cancelamento, codigo_cliente)
+        VALUES (%s, %s, %s, %s, 'AGENDADO', %s, %s, %s)
         """,
-        (cliente_id, barbeiro_id, inicio, fim, forma_pagamento),
+        (cliente_id, barbeiro_id, inicio, fim, forma_pagamento, token, codigo),
     )
     agendamento_id = cursor.lastrowid
 
@@ -317,6 +323,11 @@ def criar_agendamento(conexao, cursor, dados):
         "forma_pagamento": forma_pagamento,
         "forma_pagamento_nome": nome_forma_pagamento(forma_pagamento),
         "status": "AGENDADO",
+        # RF21 / RN39 / RN40 - o celular guarda o token; o cliente guarda o código
+        "token": token,
+        "codigo": codigo,
+        "link_cancelamento": link_de_cancelamento(token),
+        "cancelamento_antecedencia_horas": config.CANCELAMENTO_ANTECEDENCIA_HORAS,
     }
 
 
@@ -341,7 +352,8 @@ def listar_agenda(cursor, de, ate, barbeiro_id=None):
         f"""
         SELECT
             a.id, a.inicio, a.fim, a.status, a.barbeiro_id, a.forma_pagamento,
-            a.origem, a.motivo_cancelamento,
+            a.origem, a.motivo_cancelamento, a.cancelado_por,
+            a.token_cancelamento, a.codigo_cliente,
             c.nome AS cliente, c.telefone,
             b.nome AS barbeiro,
             COALESCE(GROUP_CONCAT(s.nome ORDER BY s.nome SEPARATOR ', '), '') AS servicos,
@@ -354,7 +366,8 @@ def listar_agenda(cursor, de, ate, barbeiro_id=None):
         WHERE a.inicio >= %s AND a.inicio < %s
           {filtro_barbeiro}
         GROUP BY a.id, a.inicio, a.fim, a.status, a.barbeiro_id, a.forma_pagamento,
-                 a.origem, a.motivo_cancelamento, c.nome, c.telefone, b.nome
+                 a.origem, a.motivo_cancelamento, a.cancelado_por,
+                 a.token_cancelamento, a.codigo_cliente, c.nome, c.telefone, b.nome
         ORDER BY a.inicio, b.nome
         """,
         parametros,
@@ -366,12 +379,17 @@ def listar_agenda(cursor, de, ate, barbeiro_id=None):
         item["whatsapp_link"] = (
             _link_confirmacao(item) if item["status"] == "CONFIRMADO" else None
         )
-        # RN35 - cancelado que ainda ia acontecer: botão para (re)avisar o cliente
+        # RN35 - cancelado pela barbearia que ainda ia acontecer: botão para
+        # (re)avisar o cliente. Quem cancelou foi o cliente (RF21): não precisa.
+        item["cancelado_pelo_cliente"] = item.pop("cancelado_por") == "CLIENTE"
         item["aviso_cancelamento_link"] = (
             _link_cancelamento(item)
             if item["status"] == "CANCELADO" and item["motivo_cancelamento"]
-            and item["fim"] > agora else None
+            and not item["cancelado_pelo_cliente"] and item["fim"] > agora else None
         )
+        # O link e o código do cliente só vão dentro da mensagem do WhatsApp
+        item.pop("token_cancelamento")
+        item.pop("codigo_cliente")
         item["data"] = item["inicio"].date().isoformat()
         item["inicio"] = item["inicio"].strftime("%H:%M")
         item["fim"] = item["fim"].strftime("%H:%M")
@@ -382,8 +400,10 @@ def listar_agenda(cursor, de, ate, barbeiro_id=None):
 
 
 def _link_confirmacao(item):
+    """RF09 - mensagem de confirmação, com o link e o código do cliente (RF21)."""
     mensagem = montar_mensagem_confirmacao(
-        item["cliente"], item["inicio"], item["servicos"], item["barbeiro"]
+        item["cliente"], item["inicio"], item["servicos"], item["barbeiro"],
+        item.get("token_cancelamento"), item.get("codigo_cliente"),
     )
     return montar_link_whatsapp(item["telefone"], mensagem)
 
@@ -421,6 +441,7 @@ def atualizar_status(conexao, cursor, usuario, agendamento_id, novo_status, moti
     cursor.execute(
         """
         SELECT a.id, a.status, a.inicio, a.barbeiro_id, a.origem,
+               a.token_cancelamento, a.codigo_cliente,
                c.nome AS cliente, c.telefone, b.nome AS barbeiro
         FROM agendamentos a
         JOIN clientes c ON c.id = a.cliente_id
@@ -451,9 +472,9 @@ def atualizar_status(conexao, cursor, usuario, agendamento_id, novo_status, moti
     if novo_status == "CANCELADO":
         motivo = validar_motivo(motivo, "do cancelamento")          # RN35
         cursor.execute(
-            "UPDATE agendamentos SET status = 'CANCELADO', motivo_cancelamento = %s "
-            "WHERE id = %s",
-            (motivo, agendamento_id),
+            "UPDATE agendamentos SET status = 'CANCELADO', motivo_cancelamento = %s, "
+            "cancelado_por = 'BARBEARIA', cancelado_em = %s WHERE id = %s",
+            (motivo, agora_local(), agendamento_id),
         )
     else:
         cursor.execute(
@@ -651,9 +672,9 @@ def cancelar_futuros_do_barbeiro(cursor, barbeiro_id, motivo):
     avisos = []
     for item in _futuros_do_barbeiro(cursor, barbeiro_id, bloquear=True):
         cursor.execute(
-            "UPDATE agendamentos SET status = 'CANCELADO', motivo_cancelamento = %s "
-            "WHERE id = %s",
-            (motivo, item["id"]),
+            "UPDATE agendamentos SET status = 'CANCELADO', motivo_cancelamento = %s, "
+            "cancelado_por = 'BARBEARIA', cancelado_em = %s WHERE id = %s",
+            (motivo, agora_local(), item["id"]),
         )
         item["servicos"] = _servicos_do_agendamento(cursor, item["id"])
         item["motivo_cancelamento"] = motivo

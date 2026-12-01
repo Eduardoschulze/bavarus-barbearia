@@ -46,11 +46,16 @@ CREATE TABLE servicos (
 
 -- ----------------------------------------------------------
 -- clientes: identificados pelo telefone (RN06 - telefone único)
+-- tentativas_codigo / codigo_bloqueado_ate: em "Meus agendamentos",
+--   5 códigos errados seguidos para o mesmo telefone bloqueiam a busca
+--   por 15 minutos (RN40); acertar zera a contagem
 -- ----------------------------------------------------------
 CREATE TABLE clientes (
     id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nome       VARCHAR(100) NOT NULL,
     telefone   VARCHAR(11)  NULL,          -- opcional só no atendimento de balcão (RN33)
+    tentativas_codigo    TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    codigo_bloqueado_ate DATETIME NULL,
     criado_em  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_clientes_telefone UNIQUE (telefone)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -94,6 +99,10 @@ CREATE TABLE bloqueios_agenda (
 -- RN10: status AGENDADO -> CONFIRMADO -> CONCLUIDO, ou CANCELADO
 -- forma_pagamento: como o cliente vai pagar na barbearia (RF18, RN31).
 --   NULL só em agendamentos antigos, de antes da versão 5 ("Não informado").
+-- token_cancelamento: chave secreta do link /cancelar/<token> (RF21, RN39)
+-- codigo_cliente: código curto (4 caracteres) mostrado ao cliente para
+--   achar o agendamento em outro celular, junto com o telefone (RN40)
+-- cancelado_por / cancelado_em: quem cancelou (barbearia ou cliente) e quando
 -- ----------------------------------------------------------
 CREATE TABLE agendamentos (
     id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -106,7 +115,12 @@ CREATE TABLE agendamentos (
     forma_pagamento ENUM('PIX', 'DINHEIRO', 'DEBITO', 'CREDITO') NULL,
     origem       ENUM('SITE', 'BALCAO') NOT NULL DEFAULT 'SITE',   -- RF19: SITE = agendado pelo cliente, BALCAO = registrado no painel
     motivo_cancelamento VARCHAR(150) NULL,                         -- RN35: obrigatório ao cancelar
+    token_cancelamento  VARCHAR(64) NULL,
+    codigo_cliente      CHAR(4) NULL,
+    cancelado_por       ENUM('BARBEARIA', 'CLIENTE') NULL,
+    cancelado_em        DATETIME NULL,
     criado_em    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_agendamentos_token UNIQUE (token_cancelamento),
     CONSTRAINT fk_agendamentos_cliente FOREIGN KEY (cliente_id)
         REFERENCES clientes (id) ON DELETE RESTRICT,
     CONSTRAINT fk_agendamentos_barbeiro FOREIGN KEY (barbeiro_id)

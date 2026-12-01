@@ -28,7 +28,8 @@ FLASK_SECRET_KEY = os.getenv("FLASK_SECRET_KEY", "")
 SESSION_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE")
 
 # Sessão do painel (RN26): sai sozinho depois de X minutos sem uso
-# e, de qualquer jeito, X horas depois do login.
+# (tocar, digitar ou rolar a tela conta como uso) e, de qualquer jeito,
+# X horas depois do login.
 SESSAO_INATIVIDADE_MINUTOS = int(os.getenv("SESSAO_INATIVIDADE_MINUTOS", "15"))
 SESSAO_DURACAO_MAXIMA_HORAS = int(os.getenv("SESSAO_DURACAO_MAXIMA_HORAS", "8"))
 
@@ -68,3 +69,16 @@ TAMANHO_MAXIMO_FOTO = 2 * 1024 * 1024  # RN24 - 2 MB
 
 # Nome usado na mensagem de confirmação pelo WhatsApp (RF09)
 NOME_EMPRESA = os.getenv("NOME_EMPRESA", "BAVARUS Barbeiros")
+
+# Cancelamento pelo próprio cliente, sem login (RF21, RN38 a RN40)
+# Endereço do site usado no link que vai na mensagem do WhatsApp.
+# Vazio = usa o endereço por onde o painel foi aberto (ex.: http://127.0.0.1:5000).
+ENDERECO_SITE = os.getenv("ENDERECO_SITE", "").strip().rstrip("/")
+# WhatsApp da barbearia (com DDD, só números). Aparece no botão "Falar com a
+# barbearia" quando falta pouco para o horário e o site não deixa mais cancelar.
+WHATSAPP_BARBEARIA = "".join(c for c in os.getenv("WHATSAPP_BARBEARIA", "") if c.isdigit())
+# RN38 - o cliente cancela pelo site até X horas antes do horário
+CANCELAMENTO_ANTECEDENCIA_HORAS = int(os.getenv("CANCELAMENTO_ANTECEDENCIA_HORAS", "2"))
+# RN40 - telefone + código: depois de X códigos errados, bloqueia por Y minutos
+CODIGO_TENTATIVAS_MAXIMAS = int(os.getenv("CODIGO_TENTATIVAS_MAXIMAS", "5"))
+CODIGO_BLOQUEIO_MINUTOS = int(os.getenv("CODIGO_BLOQUEIO_MINUTOS", "15"))

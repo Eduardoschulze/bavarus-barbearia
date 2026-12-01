@@ -3,14 +3,17 @@
 Como funciona:
 - No login o servidor gera um token aleatório e devolve para a tela.
   No banco fica só o hash (SHA-256) do token, nunca o token.
-- A tela guarda o token apenas na memória da página (variável JavaScript)
-  e o manda no cabeçalho "Authorization: Bearer <token>" em cada chamada.
-  Saiu da página, recarregou ou fechou a aba: o token some e é preciso
-  entrar de novo (RN25).
+- A tela guarda o token no navegador (localStorage) e o manda no cabeçalho
+  "Authorization: Bearer <token>" em cada chamada. Desde a versão 7,
+  atualizar a página ou fechar e abrir o navegador não pede a senha de
+  novo enquanto a sessão valer (RN25).
+- Cada chamada renova o prazo. A tela também chama /api/painel/eu quando a
+  pessoa toca, digita ou rola a tela, então "usar o painel" mantém o login.
 - "Sair" apaga a sessão do banco: o token deixa de valer na hora, mesmo
   que alguém tenha copiado (RN25).
 - Sem uso por 15 minutos, ou 8 horas depois do login, a sessão expira
-  (RN26). Os limites vêm do config.py.
+  (RN26). Quem confere é o servidor: um token guardado ou copiado não
+  vale depois disso. Os limites vêm do config.py.
 
 As funções sessao_expirada e hash_do_token não usam o banco e são
 testadas em tests/test_sessoes.py.

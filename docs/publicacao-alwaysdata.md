@@ -2,7 +2,7 @@
 
 **Publicado em 29/11/2026:** https://eduardoschulze.alwaysdata.net — banco `eduardoschulze_bavarus`, código em `~/bavarus`, site Python WSGI (`bavarus/wsgi.py`, virtualenv `bavarus/venv`). No plano grátis a conta tem um endereço só; o site antigo "Meu Olá – Agenda" foi movido para `/meuola-antigo`.
 
-Para atualizar depois de uma mudança no GitHub: no SSH, `cd ~/bavarus && git pull && source venv/bin/activate && python configurar_banco.py` (roda só as migrações que faltam, ex.: `migracao-balcao.sql` da versão 6) e reinicie o site em Web > Sites.
+Para atualizar depois de uma mudança no GitHub: no SSH, `cd ~/bavarus && git pull && source venv/bin/activate && python configurar_banco.py` (roda só as migrações que faltam, ex.: `migracao-cancelamento-cliente.sql` da versão 7, e cria o link de cancelamento dos horários que já estavam marcados) e reinicie o site em Web > Sites.
 
 > Homologação (Apresentação 2) feita em 26/11/2026; ajustes pedidos já incluídos na versão 5.
 
@@ -69,7 +69,15 @@ SESSAO_INATIVIDADE_MINUTOS=15
 SESSAO_DURACAO_MAXIMA_HORAS=8
 APP_TIMEZONE=America/Sao_Paulo
 NOME_EMPRESA=BAVARUS Barbeiros
+ENDERECO_SITE=https://eduardoschulze.alwaysdata.net
+WHATSAPP_BARBEARIA=DDDNUMERO
+CANCELAMENTO_ANTECEDENCIA_HORAS=2
 ```
+
+`ENDERECO_SITE` é o começo do link de cancelamento que vai na mensagem do
+WhatsApp (versão 7). `WHATSAPP_BARBEARIA` (com DDD, só números) aparece no
+botão "Falar com a barbearia" quando faltam menos de 2 horas; vazio, o botão
+não aparece e a tela pede para ligar ou passar na barbearia.
 
 Confira no painel o host exato do MySQL. Os valores ficam só na AlwaysData, nunca no GitHub.
 

@@ -43,6 +43,17 @@ def criar_app():
     def pagina_agendamento():
         return send_from_directory(PASTA_FRONTEND, "index.html")
 
+    @app.get("/cancelar/<token>")
+    @app.get("/meus-agendamentos")
+    def pagina_meus_agendamentos(token=None):
+        """RF21 - a mesma página do site abre já em "Meus agendamentos".
+        O token fica só no caminho; o JavaScript lê e busca o horário."""
+        resposta = send_from_directory(PASTA_FRONTEND, "index.html", max_age=0)
+        # O link não vaza para outros sites (ex.: fontes do Google) pelo Referer
+        resposta.headers["Referrer-Policy"] = "no-referrer"
+        resposta.headers["Cache-Control"] = "no-store"
+        return resposta
+
     @app.get("/painel")
     def pagina_painel():
         resposta = send_from_directory(PASTA_FRONTEND, "painel.html", max_age=0)

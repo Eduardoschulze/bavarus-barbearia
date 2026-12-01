@@ -59,10 +59,17 @@
                 <span class="entrada-logo-sub">BARBEIROS</span>
             </div>
 
-            <a class="link-painel" href="/painel">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
-                <span>Área do barbeiro</span>
-            </a>
+            <nav class="entrada-links" aria-label="Atalhos">
+                <!-- RF21 - o cliente vê e cancela os próprios horários, sem login -->
+                <a class="link-meus" id="link-meus-agendamentos" href="/meus-agendamentos">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path></svg>
+                    <span>Meus agendamentos</span>
+                </a>
+                <a class="link-painel" href="/painel" aria-label="Área do barbeiro">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+                    <span class="link-painel-texto">Área do barbeiro</span>
+                </a>
+            </nav>
         </header>
 
         <div class="entrada-conteudo">
@@ -176,6 +183,31 @@
                 Pronto. Guardamos seu horário na agenda da BAVARUS.
                 O barbeiro vai confirmar pelo WhatsApp no número que você informou.
             </p>
+
+            <!-- RN40 - código curto para cancelar em outro celular -->
+            <div class="codigo-cancelamento" id="bloco-codigo" hidden>
+                <span class="codigo-rotulo">SEU CÓDIGO</span>
+                <strong id="confirmacao-codigo" class="codigo-valor">----</strong>
+                <p class="codigo-explica">
+                    <strong>Guarde este código.</strong> Se precisar cancelar, toque em
+                    <strong>"Meus agendamentos"</strong> no topo do site. Neste celular o
+                    horário já aparece sozinho; em outro celular, digite seu telefone e este código.
+                    <span id="codigo-prazo">Dá para cancelar até 2 horas antes.</span>
+                </p>
+                <button type="button" id="btn-copiar-codigo" class="btn-copiar">Copiar código</button>
+            </div>
+
+            <!-- Para não perder o link de cancelamento -->
+            <div class="confirmacao-acoes" id="confirmacao-acoes" hidden>
+                <a id="btn-adicionar-agenda" class="btn-acao" href="#" target="_blank" rel="noopener">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path><path d="M12 14v4"></path><path d="M10 16h4"></path></svg>
+                    Adicionar à minha agenda
+                </a>
+                <a id="btn-meu-whatsapp" class="btn-acao btn-acao-whats" href="#" target="_blank" rel="noopener">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z"></path></svg>
+                    Mandar pro meu WhatsApp
+                </a>
+            </div>
 
             <div class="confirmacao-detalhes">
                 <div>
@@ -642,10 +674,55 @@
 
 
     <!-- ==================================================
+         MEUS AGENDAMENTOS (RF21) - ver e cancelar sem login
+    ================================================== -->
+
+    <div id="meus-agendamentos" class="ma-fundo" hidden>
+        <section class="ma-caixa" role="dialog" aria-modal="true" aria-labelledby="ma-titulo">
+            <header class="ma-topo">
+                <div>
+                    <p class="ma-tag">BAVARUS BARBEIROS</p>
+                    <h2 id="ma-titulo" tabindex="-1">Meus agendamentos</h2>
+                </div>
+                <button type="button" id="ma-fechar" class="ma-fechar" aria-label="Fechar">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+                </button>
+            </header>
+
+            <p id="ma-mensagem" class="ma-mensagem" role="status" hidden></p>
+
+            <div id="ma-carregando" class="ma-carregando" hidden>Procurando seus horários...</div>
+
+            <div id="ma-lista" class="ma-lista"></div>
+
+            <div id="ma-vazio" class="ma-vazio" hidden>
+                <p><strong>Nenhum horário marcado neste celular.</strong></p>
+                <p>Se você agendou em outro celular (ou limpou o navegador), use o telefone e o código abaixo.</p>
+            </div>
+
+            <!-- RN40 - outro celular: telefone + código -->
+            <details id="ma-outro-celular" class="ma-outro">
+                <summary>Agendou em outro celular? Buscar pelo código</summary>
+                <form id="ma-form-codigo" class="ma-form" novalidate>
+                    <label for="ma-telefone">Telefone que você usou no agendamento</label>
+                    <input id="ma-telefone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="(47) 99999-9999" maxlength="15">
+                    <label for="ma-codigo">Código (4 letras/números)</label>
+                    <input id="ma-codigo" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ex.: 4K7P" maxlength="6">
+                    <p id="ma-erro-codigo" class="ma-erro" role="alert" hidden></p>
+                    <button type="submit" id="ma-buscar" class="btn-continuar ma-buscar">Buscar meus horários</button>
+                    <p class="ma-dica">O código apareceu na tela quando você agendou e também vem na mensagem de confirmação do WhatsApp.</p>
+                </form>
+            </details>
+        </section>
+    </div>
+
+
+    <!-- ==================================================
          JAVASCRIPT
     ================================================== -->
 
     <script src="/frontend/js/app.js"></script>
+    <script src="/frontend/js/meus-agendamentos.js"></script>
 
 </body>
 </html>

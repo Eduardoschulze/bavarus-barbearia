@@ -4,7 +4,7 @@ from flask import Blueprint, jsonify, request
 
 import config
 from database.conexao import abrir_cursor
-from services import agenda, agendamentos
+from services import agenda, agendamentos, cancelamento_cliente
 from services.fotos import url_da_foto
 
 publico_bp = Blueprint("publico", __name__, url_prefix="/api")
@@ -72,3 +72,50 @@ def criar_agendamento():
     with abrir_cursor() as (conexao, cursor):
         agendamento = agendamentos.criar_agendamento(conexao, cursor, dados)
     return jsonify({"mensagem": "Agendamento realizado com sucesso.", "agendamento": agendamento}), 201
+
+
+# ---------------- Meus agendamentos / cancelamento pelo cliente (RF21) ----------------
+
+@publico_bp.post("/meus-agendamentos")
+def meus_agendamentos():
+    """Mesmo celular: o navegador manda os links que guardou (localStorage)."""
+    dados = request.get_json(silent=True) or {}
+    with abrir_cursor() as (_, cursor):
+        itens = cancelamento_cliente.listar_por_tokens(cursor, dados.get("tokens"))
+    return jsonify({"agendamentos": itens})
+
+
+@publico_bp.post("/meus-agendamentos/codigo")
+def meus_agendamentos_por_codigo():
+    """Outro celular: telefone + código curto (RN40 - limite de tentativas)."""
+    with abrir_cursor() as (conexao, cursor):
+        itens = cancelamento_cliente.buscar_por_codigo(
+            conexao, cursor, request.get_json(silent=True)
+        )
+    return jsonify({"agendamentos": itens})
+
+
+@publico_bp.get("/cancelamento/<token>")
+def ver_cancelamento(token):
+    """Página aberta pelo link da mensagem do WhatsApp (RN39)."""
+    with abrir_cursor() as (_, cursor):
+        return jsonify(cancelamento_cliente.buscar_por_token(cursor, token))
+
+
+@publico_bp.post("/cancelamento/<token>")
+def cancelar(token):
+    """RF21 - o cliente cancela. Até 2 horas antes (RN38)."""
+    with abrir_cursor() as (conexao, cursor):
+        item = cancelamento_cliente.cancelar_pelo_cliente(
+            conexao, cursor, token, request.get_json(silent=True)
+        )
+    return jsonify({"mensagem": "Agendamento cancelado. O horário já está livre para outra pessoa.",
+                    "agendamento": item})
+
+
+@publico_bp.after_request
+def nao_guardar_cancelamento_em_cache(resposta):
+    """Os dados do agendamento não ficam no cache do navegador nem de proxies."""
+    if request.path.startswith(("/api/cancelamento", "/api/meus-agendamentos")):
+        resposta.headers["Cache-Control"] = "no-store"
+    return resposta

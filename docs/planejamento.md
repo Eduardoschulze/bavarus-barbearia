@@ -44,6 +44,7 @@ O sistema tem 3 perfis. A tela esconde o que o perfil não pode usar, mas **quem
 | Corrigir a forma de pagamento de um atendimento | ❌ | ✅ só os próprios | ✅ todos |
 | Registrar atendimento de balcão (cliente sem agendamento) | ❌ | ✅ só na própria agenda | ✅ em qualquer agenda |
 | Cancelar com motivo e avisar o cliente no WhatsApp | ❌ | ✅ só os próprios | ✅ todos |
+| Ver e cancelar o próprio horário em "Meus agendamentos" (link secreto ou telefone + código, até 2 h antes) | ✅ só os próprios, sem login | — | — |
 | Ver o relatório (barbearia, barbeiro, forma de pagamento) | ❌ | ❌ | ✅ |
 
 O que **ninguém** pode fazer: excluir agendamentos ou barbeiros com histórico (só inativar/cancelar), voltar um status final, ver a senha de alguém.
@@ -57,7 +58,7 @@ O que **ninguém** pode fazer: excluir agendamentos ou barbeiros com histórico 
 | RF03 | Consultar os horários disponíveis de um barbeiro em uma data, de acordo com a duração total dos serviços escolhidos. |
 | RF04 | Realizar o agendamento informando nome e telefone (WhatsApp) do cliente e a forma de pagamento (RF18). |
 | RF05 | Exibir o resumo do agendamento (barbeiro, serviços, data, horário, forma de pagamento, duração e valor total) antes de reservar e a tela de reserva realizada depois. |
-| RF06 | Permitir login e logout de barbeiros e do administrador, cada um com o próprio usuário e senha. O painel sai sozinho quando a pessoa sai da página ou fica um tempo sem usar (RN25–RN27). |
+| RF06 | Permitir login e logout de barbeiros e do administrador, cada um com o próprio usuário e senha. Atualizar a página não pede a senha de novo; o painel sai sozinho depois de 15 minutos sem uso (RN25–RN27). |
 | RF07 | Permitir ao barbeiro consultar a própria agenda de uma data, com atalhos "Hoje" e "Amanhã" (e de um período — RF16). |
 | RF08 | Permitir alterar o status de um atendimento (confirmar, concluir, cancelar). |
 | RF09 | Ao confirmar um atendimento, abrir o WhatsApp da barbearia na conversa do cliente com a mensagem de confirmação pronta (nome, data, horário, serviços e barbeiro), sem API paga. |
@@ -72,6 +73,7 @@ O que **ninguém** pode fazer: excluir agendamentos ou barbeiros com histórico 
 | RF18 | Permitir ao cliente escolher a forma de pagamento ao agendar (Pix, dinheiro, cartão de débito ou de crédito), paga na barbearia; o barbeiro pode corrigir no painel se o cliente pagou de outro jeito (RN31). |
 | RF19 | Permitir ao barbeiro e ao administrador registrar no painel o **atendimento de balcão** (cliente que chegou sem agendar): nome do cliente, telefone (opcional), serviços feitos, forma de pagamento, data e hora em que começou e, para o admin, qual barbeiro atendeu. O atendimento entra na agenda como concluído, marcado "Balcão", ocupa o horário e conta no relatório (RN33, RN34). |
 | RF20 | Ao cancelar um atendimento, exigir o **motivo** e abrir o WhatsApp da barbearia na conversa do cliente com o aviso de cancelamento pronto (data, horário, serviços, barbeiro e motivo). Ao **inativar um barbeiro**, cancelar sozinho os horários futuros dele e mostrar a lista de clientes para avisar, um a um, pelo WhatsApp (RN35, RN36). |
+| RF21 | Permitir ao **cliente cancelar o próprio horário, sem login**, em "Meus agendamentos" (link no topo do site): no mesmo celular o horário aparece sozinho; em outro celular, com o telefone e o código curto mostrado na confirmação; ou pelo link que vai na mensagem de confirmação do WhatsApp. O horário volta a ficar livre na hora e aparece no painel como "Cancelado · Pelo cliente". Perto do horário, a tela manda falar com a barbearia (RN38–RN40). |
 
 ## 6. Regras de negócio
 
@@ -100,8 +102,8 @@ O que **ninguém** pode fazer: excluir agendamentos ou barbeiros com histórico 
 | RN21 | Bloqueio: o fim precisa ser depois do início, não pode começar no passado, respeita o limite de 30 dias e não pode cobrir horário que já tem cliente agendado. Bloqueio que já terminou não pode ser removido (histórico). | `validacoes.validar_periodo_bloqueio`; `bloqueios.criar_bloqueio`, `remover_bloqueio` |
 | RN22 | O link do WhatsApp só é gerado quando o atendimento passa para CONFIRMADO (e pode ser reenviado enquanto estiver confirmado). A mensagem leva nome, data, horário, serviços e barbeiro do próprio agendamento, para o telefone do cliente com +55. | `services/whatsapp.py`; `agendamentos.atualizar_status` |
 | RN23 | "Sem preferência": entre os barbeiros ativos **livres** no horário (expediente, agendamentos e bloqueios conferidos como na RN03–RN05), atende o que tem menos atendimentos ativos no dia; empate pela ordem alfabética. Se ninguém estiver livre, o agendamento é recusado (409). | `agenda.escolher_barbeiro_sem_preferencia`; `agendamentos._escolher_barbeiro` (trava todos os barbeiros ativos com `FOR UPDATE`, sempre na mesma ordem) |
-| RN25 | O login vale só enquanto a página do painel estiver aberta. Sair da página (link para o site, outro endereço, recarregar, fechar a aba) ou clicar em "Sair" encerra a sessão no servidor: o token deixa de valer na hora, mesmo que alguém o tenha copiado. Ao voltar ao `/painel`, é preciso entrar de novo. O token fica só na memória da página (nada em cookie, localStorage ou sessionStorage) e no banco fica só o hash dele. | `services/sessoes.py`; `painel.js` (`pagehide`, `sairDoPainel`) |
-| RN26 | Sem uso por 15 minutos, a sessão expira. Um minuto antes aparece o aviso "Você ainda está aí?" com "Continuar conectado" e "Sair agora". Mesmo em uso, a sessão expira 8 horas depois do login. Os dois limites são conferidos no servidor e podem ser mudados no `.env`. | `sessoes.sessao_expirada`; `config.SESSAO_INATIVIDADE_MINUTOS`, `SESSAO_DURACAO_MAXIMA_HORAS`; `painel.js` (aviso) |
+| RN25 | **(mudou na versão 7)** Atualizar a página, ou fechar e abrir o navegador, **não pede a senha de novo** enquanto a sessão valer (RN26): no celular é comum atualizar sem querer. O token fica no navegador (localStorage) e no banco fica só o hash dele. "Sair" encerra a sessão no servidor e apaga o token do navegador: ele deixa de valer na hora, mesmo que alguém o tenha copiado. Saiu em uma aba, as outras abas do painel saem também. | `services/sessoes.py`; `painel.js` (`retomarSessao`, `sairDoPainel`) |
+| RN26 | Enquanto a pessoa usa o painel (toca, clica, digita ou rola a tela) a sessão continua aberta: a tela avisa o servidor, no máximo a cada 20 segundos. **Sem uso por 15 minutos, a sessão expira.** Um minuto antes aparece o aviso "Você ainda está aí?" com a contagem, "Continuar conectado" e "Sair agora"; sem resposta, o painel sai sozinho e volta ao login. Mesmo em uso, a sessão expira 8 horas depois do login. Os dois limites são conferidos no servidor e podem ser mudados no `.env`. | `sessoes.sessao_expirada`; `config.SESSAO_INATIVIDADE_MINUTOS`, `SESSAO_DURACAO_MAXIMA_HORAS`; `painel.js` (aviso) |
 | RN27 | Nada do painel fica guardado no navegador: a página e as respostas da API vêm com `Cache-Control: no-store` (o botão Voltar não mostra a agenda depois de sair), os dados são apagados da tela ao sair e o painel não pode ser aberto dentro de outro site (`X-Frame-Options: DENY`). | `routes/painel.nao_guardar_em_cache`; `app.pagina_painel`; `painel.js` (`limparDadosDaTela`) |
 | RN28 | Agenda por período: "Esta semana" vai de segunda a domingo da semana atual; "Este mês" e "Mês que vem" vão do dia 1 ao último dia do mês (fevereiro e virada do ano incluídos). As datas são calculadas no servidor, no fuso da barbearia. Uma consulta da agenda cobre no máximo 62 dias e a data final não pode ser antes da inicial. O barbeiro continua vendo só a própria agenda (RN16). | `services/periodos.py`; `agendamentos.listar_agenda` |
 | RN29 | No relatório, entram na soma (quantidade de serviços, faturamento, totais por pagamento e por barbeiro) só os atendimentos **confirmados ou concluídos**. Cancelados e ainda não confirmados aparecem na lista, mas ficam fora da soma e são contados à parte. O valor de cada serviço é o preço gravado no agendamento (RN11), não o preço atual. Serviços que não foram feitos aparecem com zero. | `relatorios.montar_totais` |
@@ -113,6 +115,9 @@ O que **ninguém** pode fazer: excluir agendamentos ou barbeiros com histórico 
 | RN35 | **Cancelar exige motivo** (3 a 150 caracteres). O motivo fica gravado no atendimento e aparece na agenda e no relatório. Depois de cancelar, o WhatsApp da barbearia abre na conversa do cliente com a mensagem pronta: data, horário, serviços, barbeiro, o motivo e "Se tiver alguma dúvida ou quiser marcar outro horário, é só responder esta mensagem" (a mensagem sai do WhatsApp da BAVARUS). Enquanto o horário cancelado não passou, a agenda mostra "Avisar cliente no WhatsApp" para reenviar. Cliente sem telefone (só no balcão) não tem aviso. | `agendamentos.atualizar_status`; `whatsapp.montar_mensagem_cancelamento`; `validacoes.validar_motivo` |
 | RN36 | **Inativar um barbeiro cancela os horários futuros dele** (agendados e confirmados que ainda não começaram), na mesma transação, com o motivo "Inatividade do barbeiro". Antes de inativar, o painel avisa quantos horários serão cancelados; depois, mostra a lista de clientes, cada um com o botão do WhatsApp com o aviso pronto. Atendimentos que já aconteceram não mudam (o histórico continua no relatório). | `usuarios.alterar_situacao`; `agendamentos.cancelar_futuros_do_barbeiro` |
 | RN37 | **Dia em que a barbearia não abre:** os dias de atendimento vêm do expediente dos barbeiros ativos (segunda a sábado). Se o cliente escolher um dia fechado (ex.: domingo), a tela mostra só o aviso "A BAVARUS Barbeiros não abre aos domingos. Atendemos de segunda a sábado: escolha outro dia." e **não mostra** os horários, os dados do cliente nem o resumo. Se o barbeiro escolhido não atende naquele dia, o aviso diz isso e sugere outro dia ou outro barbeiro. Dia aberto mas sem nenhum horário livre: "Não há horários livres nesta data. Escolha outro dia." (ou "Não há mais horários livres hoje."). Embaixo do campo de data aparece "Atendemos de segunda a sábado. Escolha um dia de hoje até DD/MM." | `agendamentos.consultar_disponibilidade`; `agenda.dias_de_atendimento`, `descrever_dias`; rota `/api/funcionamento` |
+| RN38 | **O cliente cancela pelo site até 2 horas antes** do horário (agendado ou confirmado). Com menos de 2 horas, a tela mostra "o cancelamento precisa ser feito com a barbearia" e o botão "Falar com a barbearia no WhatsApp" (mensagem pronta). Horário que já passou, concluído ou já cancelado não pode ser cancelado. O motivo é opcional e escolhido de uma lista; fica gravado como "Cancelado pelo cliente: ...". Quem cancelou (barbearia ou cliente) e quando ficam gravados. | `cancelamento_cliente.situacao_do_cancelamento`, `cancelar_pelo_cliente`; `config.CANCELAMENTO_ANTECEDENCIA_HORAS` |
+| RN39 | **Link secreto de cancelamento:** cada agendamento ganha um token aleatório de 32 caracteres (`secrets`), único no banco. O link `/cancelar/<token>` vai na mensagem de confirmação do WhatsApp e o token fica guardado no celular de quem agendou (localStorage), para "Meus agendamentos" mostrar o horário sem digitar nada. Nunca se usa o id do agendamento no link (trocar o número cancelaria o horário de outra pessoa). A página não manda o link para outros sites (`Referrer-Policy: no-referrer`) e o painel não mostra o token. | `cancelamento_cliente.gerar_token`, `buscar_por_token`; `whatsapp.link_de_cancelamento` |
+| RN40 | **Telefone + código curto** (outro celular): o código tem 4 caracteres sem letras que confundem (sem 0, O, 1, I, L) e aparece bem grande na tela de confirmação, com o aviso para guardar, e na mensagem do WhatsApp. Telefone + código certos mostram os horários do cliente que ainda não passaram. A mensagem de erro é a mesma para telefone sem cadastro e código errado; **5 códigos errados seguidos para o mesmo telefone bloqueiam a busca por 15 minutos**. | `cancelamento_cliente.buscar_por_codigo`, `normalizar_codigo`; colunas `tentativas_codigo`, `codigo_bloqueado_ate` |
 | RN24 | Foto do barbeiro: só JPG, PNG ou WEBP de até 2 MB, conferidos pelos primeiros bytes do arquivo (não pelo nome). O nome do arquivo é gerado pelo servidor; a foto antiga é apagada ao trocar. | `services/fotos.py` |
 
 ### Relação com as 10 regras gerais do enunciado (seção 5)
@@ -123,11 +128,11 @@ O que **ninguém** pode fazer: excluir agendamentos ou barbeiros com histórico 
 | 2. Duplicidade | RN06 (telefone único), RN17 (usuário único), nomes únicos de barbeiro/serviço, serviço repetido recusado (RN08) |
 | 3. Relacionamentos | Chaves estrangeiras; barbeiro/serviço precisa existir e estar ativo (RN12) |
 | 4. Exclusão | RN12 (`ON DELETE RESTRICT`, inativação); RN21 (bloqueio passado não é removido) |
-| 5. Estados e status | RN10, RN22 |
+| 5. Estados e status | RN10, RN22, RN38 (só agendado ou confirmado, até 2 h antes) |
 | 6. Datas e valores | RN01, RN02, RN03, RN21, RN28, RN30; `CHECK` de preço e duração; RN29 usa o preço gravado no agendamento |
 | 7. Validação no servidor | Todas as regras são validadas no backend, mesmo que o front também valide |
 | 8. Mensagens ao usuário | Toda resposta de erro tem `{"erro": "mensagem clara"}`; o front mostra a mensagem |
-| 9. Permissões | RN13, RN15, RN16, RN17, RN19, RN20, RN25–RN27, RN30, RN32; foto e relatório só pelo admin (RF15, RF17) |
+| 9. Permissões | RN13, RN15, RN16, RN17, RN19, RN20, RN25–RN27, RN30, RN32, RN39, RN40 (o cliente só cancela o horário de quem tem o link ou o telefone + código); foto e relatório só pelo admin (RF15, RF17) |
 | 10. Consistência | RN04 e RN14 |
 
 ## 7. Jornadas do usuário
@@ -156,7 +161,8 @@ O que **ninguém** pode fazer: excluir agendamentos ou barbeiros com histórico 
    - *Alternativa:* precisa mandar de novo → botão "Reenviar WhatsApp".
    - *Erro:* tenta confirmar agendamento de outro barbeiro (chamando a rota direto) → 403.
    - *Alternativa:* esqueceu o painel aberto → depois de 14 minutos sem uso aparece "Você ainda está aí?"; sem resposta em 1 minuto, o painel sai sozinho e volta para o login (RN26).
-   - *Alternativa:* foi para o site pelo link BAVARUS e voltou ao `/painel` → precisa entrar de novo (RN25).
+   - *Alternativa:* atualizou a página sem querer no celular → o painel continua aberto, sem pedir a senha (RN25).
+   - *Alternativa:* fechou o navegador e abriu de novo 5 minutos depois → continua logado; abriu 20 minutos depois → precisa entrar de novo (RN25, RN26).
    - *Erro:* errou a senha 5 vezes seguidas → "este usuário foi bloqueado por 15 minutos"; depois desse tempo consegue entrar (RN32).
 
 **Jornada 3 — Dono cadastra um barbeiro e bloqueia um feriado**
@@ -198,6 +204,18 @@ O que **ninguém** pode fazer: excluir agendamentos ou barbeiros com histórico 
    - *Erro:* tenta cancelar sem escrever o motivo → "Escreva o motivo do cancelamento" (e o servidor recusa com 400).
    - *Alternativa:* o navegador bloqueou a janela → o painel mostra o link "abrir o WhatsApp"; o botão "Avisar cliente no WhatsApp" também fica no card.
    - *Alternativa:* o dono inativa um barbeiro com 3 horários marcados → o painel avisa antes ("3 horários serão cancelados"), cancela os 3 com o motivo "Inatividade do barbeiro" e mostra a lista dos clientes, cada um com o botão do WhatsApp (RN36).
+
+**Jornada 7 — Cliente cancela de casa, dias antes (sem login)**
+1. O João agendou um corte para sexta às 14:00. Na tela de confirmação apareceu "SEU CÓDIGO: 4K7P", com o aviso para guardar.
+2. Na quinta à noite, o barbeiro confirma e a mensagem do WhatsApp chega com o link de cancelamento e o código.
+3. Na quarta, o João tem um imprevisto. Abre o site no mesmo celular e toca em "Meus agendamentos" no topo.
+4. O horário de sexta já aparece (o celular lembrou). Ele toca em "Cancelar agendamento", escolhe (se quiser) "Tive um imprevisto" e toca em "Sim, cancelar".
+5. Aparece "Agendamento cancelado. O horário já está livre para outra pessoa." No painel, o barbeiro vê o horário como "Cancelado · Pelo cliente" e não precisa avisar ninguém.
+   - *Alternativa:* tocou no link da mensagem do WhatsApp → abre a mesma tela já com o horário dele (RN39).
+   - *Alternativa:* está no computador do trabalho → em "Agendou em outro celular?", digita o telefone e o código 4K7P → os horários aparecem e ele cancela (RN40).
+   - *Erro:* errou o código → "Telefone ou código não conferem... Restam 4 tentativas."; na 5ª vez errada a busca por esse telefone fica bloqueada por 15 minutos (RN40).
+   - *Alternativa:* faltam 90 minutos para o horário → a tela mostra que o cancelamento precisa ser feito com a barbearia e o botão "Falar com a barbearia no WhatsApp" com a mensagem pronta (RN38).
+   - *Alternativa:* a barbearia já tinha cancelado → o cartão mostra "Este horário foi cancelado pela barbearia" e o botão "Agendar outro horário".
 
 ## 8. Fluxogramas
 
@@ -254,7 +272,8 @@ flowchart TD
 | Código | Tela | Quem acessa | Campos | Ações e navegação |
 |---|---|---|---|---|
 | T01 | Agendamento (`/`) | Todos | **Entrada:** fundo com o nome BAVARUS, botão verde "Agende seu horário agora". **Escolha do barbeiro:** cartões com foto (ou iniciais) e nome, mais "Sem preferência"; etapas 1·Barbeiro, 2·Serviço, 3·Horário. **Depois:** faixa do barbeiro escolhido, cards de serviços, data, horários, nome, telefone, resumo | Botão verde → abre a escolha na mesma tela; "Voltar"; "Continuar" (só depois de escolher) → libera os serviços; "Trocar barbeiro"; cada etapa libera a próxima; "Confirmar agendamento" → T02 |
-| T02 | Reserva realizada (mesma página) | Todos | Barbeiro que vai atender (com foto na faixa do topo), data, horário, serviços, total, aviso de confirmação pelo WhatsApp | "Agendar outro horário" reabre a escolha do barbeiro |
+| T02 | Reserva realizada (mesma página) | Todos | Barbeiro que vai atender (com foto na faixa do topo), data, horário, serviços, total, aviso de confirmação pelo WhatsApp; **código para cancelar em destaque** com o aviso para guardar (RN40) | "Agendar outro horário" reabre a escolha do barbeiro; "Copiar código"; "Adicionar à minha agenda" (Google Agenda ou, no iPhone, Calendário com o link); "Mandar pro meu WhatsApp" (resumo + link na conversa "Você") |
+| T09 | Meus agendamentos (`/meus-agendamentos` e `/cancelar/<token>`, janela por cima do site) | Cliente, sem login | Horários que ainda não passaram (data, hora, barbeiro, serviços, total, código, situação); "Agendou em outro celular?" com telefone e código | "Cancelar agendamento" → confirmação com motivo opcional → "Sim, cancelar"; perto do horário: "Falar com a barbearia no WhatsApp"; cancelado: "Agendar outro horário" (RF21, RN38–RN40) |
 | T03 | Login do painel (`/painel`) | Barbeiro, admin | Usuário, senha; aviso "Você ainda está aí?" (inatividade) | "Entrar" → T04; o painel sempre abre nesta tela; no aviso: "Continuar conectado" ou "Sair agora" |
 | T04 | Agenda (`/painel`, aba Agenda) | Barbeiro (a própria), admin (todas) | Atalhos Hoje / Amanhã / Esta semana / Este mês / Mês que vem, data, filtro de barbeiro (admin), período mostrado, cards de resumo, lista de atendimentos separada por dia, forma de pagamento de cada um | "Confirmar e avisar no WhatsApp", "Concluir", "Cancelar", "Reenviar WhatsApp", trocar a forma de pagamento; "Sair" → T03 |
 | T05 | Barbeiros (aba Barbeiros) | Só admin | Nome, usuário, senha inicial; lista da equipe com a foto | "Cadastrar", "Enviar/Trocar foto", "Remover foto", "Inativar", "Reativar" |
@@ -306,6 +325,8 @@ erDiagram
         int id PK
         varchar nome
         varchar telefone UK "nulo só no balcão (RN33)"
+        tinyint tentativas_codigo "RN40"
+        datetime codigo_bloqueado_ate "RN40"
     }
     horarios_trabalho {
         int id PK
@@ -331,6 +352,10 @@ erDiagram
         enum forma_pagamento "PIX, DINHEIRO, DEBITO, CREDITO; nulo = antes da v5"
         enum origem "SITE ou BALCAO (RF19)"
         varchar motivo_cancelamento "obrigatório ao cancelar (RN35)"
+        varchar token_cancelamento UK "link secreto (RN39)"
+        char codigo_cliente "código curto (RN40)"
+        enum cancelado_por "BARBEARIA ou CLIENTE"
+        datetime cancelado_em
     }
     agendamento_servicos {
         int agendamento_id PK,FK
@@ -398,16 +423,23 @@ erDiagram
 | Balcão por cima de outro atendimento | 409 "Esse horário já está com (cliente)... cancele o agendamento dele e registre de novo." |
 | Balcão com horário no futuro | 422 "O atendimento de balcão é registrado depois que começa..." |
 | Cliente do balcão sem telefone | O cancelamento funciona, mas não há aviso pelo WhatsApp (a janela avisa antes) |
+| Link de cancelamento incompleto ou inventado | 404 "Agendamento não encontrado. Confira se o link está completo." |
+| Cliente cancela com menos de 2 h | 422 "Faltam menos de 2 horas... precisa ser feito com a barbearia" + botão do WhatsApp da barbearia |
+| Cliente cancela de novo um horário já cancelado | 422 "Você cancelou este horário." |
+| Telefone ou código errado em "Meus agendamentos" | 404 com quantas tentativas restam; na 5ª: 429 e bloqueio de 15 min para aquele telefone |
+| Aba anônima (sem localStorage) | "Meus agendamentos" não lembra sozinho; o telefone + código e o link continuam funcionando |
+| Painel parado por mais de 15 minutos e o navegador reaberto | Volta ao login com "Você ficou um tempo sem usar o painel..." (o servidor também recusa o token) |
 
 ## 13. Escopo
 
-**A aplicação TERÁ nesta versão:** RF01 a RF20.
+**A aplicação TERÁ nesta versão:** RF01 a RF21.
 
 **A aplicação NÃO TERÁ nesta versão:**
 - Pagamento online (o pagamento é feito na barbearia; o cliente só informa a forma).
 - Exportar o relatório para planilha (Excel/CSV): o relatório pode ser impresso ou salvo em PDF.
 - Gráficos no relatório (os totais são mostrados em números).
-- Cancelamento ou remarcação pelo próprio cliente (é feito pela barbearia, para evitar cancelamentos de terceiros sem login; o cliente é avisado pelo WhatsApp e responde por lá).
+- Remarcação direta pelo cliente (ele cancela em "Meus agendamentos" e agenda outro horário pelo botão "Agendar outro horário").
+- Botões dentro da mensagem do WhatsApp (só existem na API paga da Meta): o cancelamento vai como link na mensagem.
 - Editar um atendimento de balcão já registrado (se lançou errado, cancela com motivo e registra de novo).
 - Login de clientes ou histórico do cliente.
 - Envio automático de WhatsApp (API da Meta/Twilio): a mensagem é aberta pronta e o barbeiro envia, sem custo e sem depender de aprovação de modelos.
@@ -425,7 +457,8 @@ erDiagram
 | Backend | Python 3 + Flask (Blueprints) |
 | Banco | MySQL/MariaDB com `mysql-connector-python` |
 | Front-end | HTML, CSS e JavaScript puro (`fetch`) |
-| Login | Token aleatório (`secrets`) guardado só na memória da página, hash SHA-256 na tabela `sessoes` + hash de senha com `werkzeug.security` |
+| Login | Token aleatório (`secrets`) guardado no navegador (localStorage), hash SHA-256 na tabela `sessoes`, expira com 15 min sem uso + hash de senha com `werkzeug.security` |
+| Cancelamento pelo cliente | Token aleatório (`secrets`) por agendamento + código curto de 4 caracteres; localStorage para "lembrar" no mesmo celular |
 | WhatsApp | Link `wa.me` (click-to-chat), sem API |
 | Configuração | `python-dotenv` (.env) |
 | Testes | pytest |

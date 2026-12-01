@@ -70,14 +70,14 @@ SESSAO_DURACAO_MAXIMA_HORAS=8
 APP_TIMEZONE=America/Sao_Paulo
 NOME_EMPRESA=BAVARUS Barbeiros
 ENDERECO_SITE=https://eduardoschulze.alwaysdata.net
-WHATSAPP_BARBEARIA=DDDNUMERO
+WHATSAPP_BARBEARIA=
 CANCELAMENTO_ANTECEDENCIA_HORAS=2
 ```
 
 `ENDERECO_SITE` é o começo do link de cancelamento que vai na mensagem do
 WhatsApp (versão 7). `WHATSAPP_BARBEARIA` (com DDD, só números) aparece no
 botão "Falar com a barbearia" quando faltam menos de 2 horas; vazio, o botão
-não aparece e a tela pede para ligar ou passar na barbearia.
+abre o WhatsApp com a mensagem pronta e o cliente escolhe a conversa.
 
 Confira no painel o host exato do MySQL. Os valores ficam só na AlwaysData, nunca no GitHub.
 

@@ -120,10 +120,11 @@ def test_confirmacao_de_agendamento_antigo_sem_link():
     assert "é só avisar por aqui" in texto
 
 
-def test_botao_da_barbearia_so_existe_com_numero(monkeypatch):
+def test_botao_da_barbearia_com_e_sem_numero(monkeypatch):
     inicio = datetime(2026, 12, 4, 14, 0)
+    # Sem número: abre o WhatsApp com a mensagem e o cliente escolhe a conversa
     monkeypatch.setattr(config, "WHATSAPP_BARBEARIA", "")
-    assert link_whatsapp_barbearia("João", inicio) is None
+    assert link_whatsapp_barbearia("João", inicio).startswith("https://wa.me/?text=")
     monkeypatch.setattr(config, "WHATSAPP_BARBEARIA", "47999998888")
     link = link_whatsapp_barbearia("João Silva", inicio)
     assert link.startswith("https://wa.me/5547999998888?text=")

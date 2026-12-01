@@ -76,6 +76,7 @@ NOME_EMPRESA = os.getenv("NOME_EMPRESA", "BAVARUS Barbeiros")
 ENDERECO_SITE = os.getenv("ENDERECO_SITE", "").strip().rstrip("/")
 # WhatsApp da barbearia (com DDD, só números). Aparece no botão "Falar com a
 # barbearia" quando falta pouco para o horário e o site não deixa mais cancelar.
+# Vazio: o botão abre o WhatsApp com a mensagem pronta, sem conversa escolhida.
 WHATSAPP_BARBEARIA = "".join(c for c in os.getenv("WHATSAPP_BARBEARIA", "") if c.isdigit())
 # RN38 - o cliente cancela pelo site até X horas antes do horário
 CANCELAMENTO_ANTECEDENCIA_HORAS = int(os.getenv("CANCELAMENTO_ANTECEDENCIA_HORAS", "2"))

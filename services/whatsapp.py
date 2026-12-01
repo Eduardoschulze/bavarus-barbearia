@@ -62,17 +62,20 @@ def montar_mensagem_confirmacao(cliente, inicio, servicos, barbeiro, token=None,
 
 
 def link_whatsapp_barbearia(cliente, inicio):
-    """RN38 - perto do horário: o cliente abre o WhatsApp da BAVARUS com a
-    mensagem pronta. Sem WHATSAPP_BARBEARIA no .env, não há botão."""
-    if not config.WHATSAPP_BARBEARIA:
-        return None
+    """RN38 - perto do horário: o cliente abre o WhatsApp com a mensagem pronta.
+
+    Com WHATSAPP_BARBEARIA no .env, abre direto a conversa da BAVARUS.
+    Sem o número (enquanto o projeto não está em uso na barbearia), abre o
+    WhatsApp com a mensagem escrita e o cliente escolhe a conversa.
+    """
     primeiro_nome = cliente.split()[0]
     data = inicio.strftime("%d/%m")
     mensagem = (
         f"Olá! Aqui é {primeiro_nome}. Tenho horário {data} às {inicio.strftime('%H:%M')} "
         f"e não vou conseguir ir. Pode cancelar, por favor?"
     )
-    return f"https://wa.me/55{config.WHATSAPP_BARBEARIA}?text={quote(mensagem)}"
+    numero = f"55{config.WHATSAPP_BARBEARIA}" if config.WHATSAPP_BARBEARIA else ""
+    return f"https://wa.me/{numero}?text={quote(mensagem)}"
 
 
 def montar_mensagem_cancelamento(cliente, inicio, servicos, barbeiro, motivo):

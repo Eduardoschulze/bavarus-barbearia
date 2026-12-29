@@ -11,6 +11,18 @@ Aplicação web para a BAVARUS Barbeiros, em Fraiburgo. O cliente escolhe barbei
 | GitHub | https://github.com/Eduardoschulze/bavarus-barbearia |
 | Aplicação publicada (AlwaysData) | https://eduardoschulze.alwaysdata.net (painel da equipe: https://eduardoschulze.alwaysdata.net/painel) |
 
+## Telas
+
+_Telas com dados de exemplo._
+
+| Início | Agendamento |
+|---|---|
+| ![Tela inicial com o botão Agende seu horário agora](docs/telas/1-inicio.png) | ![Escolha da data e do horário livre](docs/telas/2-agendamento.png) |
+
+| Agenda da equipe | Relatório do dono |
+|---|---|
+| ![Painel com a agenda do dia](docs/telas/3-agenda.png) | ![Relatório por período](docs/telas/4-relatorio.png) |
+
 ## Objetivo
 
 Acabar com os conflitos de horário e as trocas de mensagem para marcar atendimentos. O cliente só consegue escolher horários realmente livres, cada barbeiro tem a própria agenda organizada e a confirmação para o cliente é feita com um clique.
